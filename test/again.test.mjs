@@ -19,3 +19,9 @@ test('somebody goes missing from the lift: their things stay, they come back, an
 test('after the fifth night, told and all home, somebody is still running for the lift', () => {
   let n = 0; for (let seed = 1; seed <= 12; seed++) { const p = play({ ride: 5, seed }, solve), you = p.log.events.some((e) => e.type === 'you'); assert.equal(you, !!p.vm.end.told); if (you) { n++; assert.ok(p.vm.door.open < 0.02 && p.vm.people.find((q) => q.id === 'you').d < 1); } } assert.ok(n > 0);
 });
+test('the camera: between floors only, never while the intercom asks, and on most nights', () => {
+  let nights = 0; for (let ride = 1; ride <= 6; ride++) for (let seed = 1; seed <= 10; seed++) { let n = 0; play({ ride, seed }, solve, { until: (r) => { const f = r.vm.feed; if (f && f.on) { n++; assert.equal(r.vm.phase, 'travel'); assert.ok(!r.vm.call && !r.vm.hush); } return false; } }); if (n) nights++; } assert.ok(nights > 45, `${nights} of 60`);
+});
+test('somebody real who is left behind says where they are going, and can still be brought home', () => {
+  const p = play({ ride: 1, seed: 3 }, (v, m, r) => r.vm.stop !== 0 && solve(v)); assert.ok(p.log.events.some((e) => e.type === 'say' && e.key === 'left')); assert.equal(p.saved, 4);
+});

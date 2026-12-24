@@ -56,11 +56,11 @@ export const overCopy = 'Don’t talk about it.';
 export const FOUND = [
   'On the notice board: “Lift B fell on 31 December. Our condolences.” Four photographs. You have just said good night to them.',
   'Somebody has slid a newspaper under your door. “Four die in HDB lift. Fifth resident took the other lift.”',
-  'There is a letter with your name on it. They have watched the camera in Lift A. They want to know whose thumb that is.',
+  'There is a letter with your name on it. They have watched the camera in Lift A. They want to know who that is, in the yellow raincoat.',
   'Your phone says 12.43. It said 12.43 when you left the house. It has been saying it for a year.',
 ];
 export const LAST = {
-  told: { title: 'You waited.', line: 'You said it, and nobody shouted. Mdm Goh gives you a bowl. It is still hot. Outside it is getting light, for the first time in a year.', next: 'The phone says 12.44. You are still outside the lift. So who went back up?' },
+  told: { title: 'You waited.', line: 'You said it, and nobody shouted. Mdm Goh gives you a bowl. It is still hot. Outside it is getting light, for the first time in a year.', next: 'The phone says 12.44.' },
   some: { title: 'You said it.', line: 'They heard you. But not everybody is down here to hear it, and nobody leaves without the rest.', next: 'The phone says 12.43.' },
   hid: { title: 'You said no.', line: 'They look at you the way they looked at you that night, through the gap. Then they get back in the lift.', next: 'The phone says 12.43.' },
 };
@@ -70,7 +70,7 @@ export const afterCopy = (night) => AFTER[(night - 6 + AFTER.length * 9) % AFTER
 // What each of them lets slip, night by night. Two lines a night; nobody says the whole thing.
 export const TOLD_BY = {
   goh: [
-    ['I cooked porridge. My daughter finishes at one.', 'This wheel, I changed it myself. The old one broke that day.'],
+    ['I cooked porridge. My daughter finishes at one.', 'Your yellow raincoat still wet. Outside got rain, meh?'],
     ['My daughter never pick up my calls. One year already.', 'She still leaves the light on for me. Why, ah?'],
     ['The porridge never gets cold. You notice or not?', 'I called you that night. You looked at me.'],
     ['My daughter put my photo beside the oranges.', 'I was not angry. I was only late.'],

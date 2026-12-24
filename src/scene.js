@@ -9,6 +9,8 @@ import { createLights } from './scene/lights.js';
 import { createBlobs } from './scene/blobs.js';
 import { createAttack } from './ghosts/attack.js';
 import { createGovernor } from './scene/quality.js';
+import { createCctv } from './scene/cctv.js';
+import { makeYou } from './characters/you.js';
 
 const FR = { land: [.112, -.252, .126], cab: [.34, -.44, .46], title: [.34, -.52, .50], level1: [.20, -.29, .24], front: [.40, -.50, .50] };
 const V3 = (a) => new THREE.Vector3(...a), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -74,6 +76,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   const people = createPeople({ THREE, assets, parent: root }); if (people.ready) await people.ready;
   const ghosts = createGhosts ? { ...NONE, ...await createGhosts({ THREE, assets, people }) } : NONE; if (ghosts.group) root.add(ghosts.group);
   const attack = createAttack({ THREE, people }); let A = attack.out;
+  const cctv = createCctv(R, setS), me = makeYou(THREE); me.group.visible = false; root.add(me.group);
 
   // ---- camera: an off-axis frustum in CSS pixels, so the lens can slide and zoom without tilting
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true; const view = { s: 133, get f() { return this.s * this.z; }, cx: 195, cy: 400, x: 0, y: 1.42, z: 6 }; let L = plan(390, 844, {}), dpr = 1, resized = false, level = { k: 1, shadow: 1024, refl: true };
@@ -172,12 +175,17 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
 
     // people, ghosts, and the lamps that light them
     const here = A.on || (vm.people.some((p) => p.phase !== 'gone') && shot !== 'title' && !st.end && f.black < .99); lend(vm, f); people.update(vm, dt, { shot, shotT, focus, reduced: still, soft: hush.soft }); giveBack();
-    ghosts.update(vm, dt, { shot, shotT, reduced: still, soft: hush.soft, camera: cam, view, light: k, cabin: cK, open, home: lvl1, black: f.black, glow: st.lit * st.cd * lit }); const spook = ghosts.group && shot !== 'title' && !st.end && shot !== 'epilogue' && (ghosts.group.children.length ? shown(ghosts.group) : false), crowd = here || spook, done = f.on && !still && !hush.soft && f.black > .98 && f.t > (f.copy ? 4.37 : 1.64), close = shown(ghosts.overlay) && !st.end && !done;   // once the face is gone: black, and only the number going up
+    ghosts.update(vm, dt, { shot, shotT, reduced: still, soft: hush.soft, camera: cam, view, light: k, cabin: cK, open, home: lvl1, black: f.black, glow: st.lit * st.cd * lit }); const spook = ghosts.group && shot !== 'title' && !st.end && shot !== 'epilogue' && (ghosts.group.children.length ? shown(ghosts.group) : false), crowd = here || spook || vm.people.some((p) => p.id === 'you'), done = f.on && !still && !hush.soft && f.black > .98 && f.t > (f.copy ? 4.37 : 1.64), close = shown(ghosts.overlay) && !st.end && !done;   // once the face is gone: black, and only the number going up
     people.group.visible = here; if (here) { shadows(vm); blobs.update(vm, people, headAt, itemAt); } else { U.uCount.value = 0; blobs.mesh.visible = false; }
     if (crowd) lights.set(k, cK, { open, moving, home: lvl1, glow: st.lit * (.16 + 1.5 * st.cd) * lit, red: st.cd + omen * .5 }); if (crowd) lights.strike(A.lamp);
 
+    // the one outside, at the very end: your coat, your hand
+    const yo = vm.people.find((p) => p.id === 'you' && p.phase !== 'gone'); me.group.visible = !!yo && !st.end; const wave = yo ? yo.wave || 0 : 0;
+    if (yo) { const a = pathAt(yo.path, yo.d), b = pathAt(yo.path, Math.max(0, yo.d - .3)); me.set({ walk: 9 - yo.d, speed: yo.v, wave, t }); me.group.position.x = a.x; me.group.position.z = a.z; me.group.rotation.y = yo.d > .8 ? Math.atan2(b.x - a.x, b.z - a.z) : 0; }
+
     // ---- draw
-    R.info.reset(); const mayReflect = flags.refl && level.refl && flags.warm && !st.end && crowd, doorRefl = mayReflect && open < .02 && st.title < .5 && lit > .1, floorRefl = mayReflect && open > .05 && !moving;
+    R.info.reset();
+    cctv.update(vm, dt, { people, show: st.title < .3 && shot !== 'epilogue' && shot !== 'title', k: kK, still, slow: governor.level > 2, wave, t }); const mayReflect = flags.refl && level.refl && flags.warm && !st.end && crowd, doorRefl = mayReflect && open < .02 && st.title < .5 && lit > .1, floorRefl = mayReflect && open > .05 && !moving;
     if (doorRefl || floorRefl) { const m = root, auto = R.shadowMap.autoUpdate, bl = blobs.mesh.visible; blobs.mesh.visible = false; if (floorRefl) m.scale.y = -1; else { m.scale.z = -1; m.position.z = .07; } R.shadowMap.autoUpdate = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(pplS, cam); R.setClearColor(0x000000, 1); m.scale.set(1, 1, 1); m.position.set(0, 0, 0); m.updateMatrixWorld(true); R.shadowMap.autoUpdate = auto; blobs.mesh.visible = bl; }
     if (!floorRefl) lu.uRefl.value = 0; doorL.uniforms.uDoorRefl.value = doorR.uniforms.uDoorRefl.value = doorRefl ? .30 : 0;
     R.setRenderTarget(post.main); R.clear();
@@ -198,7 +206,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     render, layout: () => ({ button: { ...L.button }, panelTop: L.panelTop, headTop: L.headTop, strip: { x: 0, y: L.panelTop - L.strip, w: L.W, h: L.strip }, world: { x: 0, y: 0, w: L.W, h: L.panelTop }, title: { x: 0, y: L.safe.top, w: L.W, h: L.title.cy - L.title.f * TOPT - L.safe.top, f: L.title.f, eye: L.title.cy, gap: { x0: L.cx - GAP / 5.975 * L.title.f, x1: L.cx + GAP / 5.975 * L.title.f } } }),
     project(id) { const h = headAt(id, tmp); if (!h) return { x: L.W / 2, y: L.H / 3, visible: false }; const p = toPx(h), outside = h.z < 0, half = .56 * U.uOpen.value * L.s; return { ...p, visible: p.x > 0 && p.x < L.W && p.y > 0 && p.y < L.panelTop && (!outside || Math.abs(p.x - L.cx) < half) }; },
     setReduced(b) { hush.reduced = !!b; U.uReduced.value = b ? 1 : 0; }, setSoft(b) { hush.soft = !!b; },
-    debug: { people, ghosts, lights, flags, governor, blobs, get info() { return info; }, view, st, post, renderer: R, get L() { return L; }, noScale() { governor.stop(); }, settle(b) { settle = b; } },
+    debug: { cctv, people, ghosts, lights, flags, governor, blobs, get info() { return info; }, view, st, post, renderer: R, get L() { return L; }, noScale() { governor.stop(); }, settle(b) { settle = b; } },
   };
 }
 const TOPT = .180;

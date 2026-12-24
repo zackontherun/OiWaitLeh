@@ -51,7 +51,7 @@ export const TUNING = {
   world: { leg: 77, start: 43 },                       // seconds the tired old lift takes for three storeys; 12.43 am
   // One clock for every way it can end. copy: a frozen, silent beat, two things moving as one, both turn, both wrong, dark, close. ghosts: the face is there at `face`, then the light comes back and everybody is looking at you
   loss: { shutAt: 0.7, tallShut: 2.6, climbAt: 1.3, blockTop: 19, topBy: 2.8, beyond: 0.5, lookAt: 2.2, wrongOut: 2.1, wrongIn: 2.45, wrongBy: 3.05, darkAt: 3.05, face: 0.15, lightAgain: 3.2, skip: 3.5, skipCopy: 5.6, done: 6.2 },
-  level1: { firstOut: 1.7, between: 1.75, tail: 5.2, none: 7.5, holdAfter: 2.4, skip: 1.4, you: 5.2 },
+  level1: { firstOut: 1.7, between: 1.75, tail: 5.2, none: 7.5, holdAfter: 2.4, skip: 1.4, you: 9.4 },
   evidence: { d: 1.7, open: 0.9, from: 3.6 },
 };
 const T = TUNING, H = T.step, EPS = 1e-9;
@@ -94,7 +94,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
 
   const vm = {
     t: 0, night, phase: 'intro', phaseT: 0, stop: s.stop, storey: PLAN.storeys[s.stop], nextStorey: PLAN.storeys[Math.min(6, s.stop + 1)], travel: 0, clock: '', dark: false,
-    dip: 0, behind: { a: 0, k: 0 }, cabinDark: 0, sign: null, omen: s.omen ? T.alone.rest : 0, petals: false, unease: 0, ghost: null, scare: null, canSkip: false, call: null, hush: null,
+    feed: null, dip: 0, behind: { a: 0, k: 0 }, cabinDark: 0, sign: null, omen: s.omen ? T.alone.rest : 0, petals: false, unease: 0, ghost: null, scare: null, canSkip: false, call: null, hush: null,
     door: { open: 0, state: 'closed', held: false }, button: { down: false, lit: false, red: false }, people: [], loss: null, end: null,
   };
   const api = {
@@ -168,7 +168,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function arrive() {                                             // the lift is level with a landing; decide who is really there
     snapshot = clone(s); vm.stop = s.stop; vm.storey = PLAN.storeys[s.stop]; vm.nextStorey = PLAN.storeys[Math.min(6, s.stop + 1)]; vm.travel = 0;
     vm.people = vm.people.filter((p) => p.phase === 'aboard'); bodies.clear(); best = {}; watch = []; opened = false; locked = false; idle = 0; sT = 0; refused = null; hunt = null; mind = null; uneven = false; hushed = []; lunged = false;
-    vm.ghost = null; vm.petals = false; vm.scare = null; vm.dip = 0;
+    vm.ghost = null; vm.petals = false; vm.scare = null; vm.dip = 0; vm.feed = null;
     if (s.stop === 6) return;
     spec = compose(s, T); if (s.lied) { s.lied = false; if (spec.cast.length) spec.cabin = true; } vm.dark = !!spec.dark; haunt = spec.scare; if (!spec.cast.length && !spec.ghost) spec.grace = T.door.graceEmpty;
     // The first to arrive cannot make it on a door nobody is holding. A second one follows at an exact distance in time.
@@ -192,7 +192,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (night < 3 || s.vanished || spec.signal || spec.cabin || spec.dark || !/^(copy|stairs|tail|tcopy|front|pcopy|twins)$/.test(spec.kind)) return;
     const c = spec.cast.find((x) => x.copy && !x.rule && x.who !== 'nurul'), p = c && person(c.who); if (!p || p.phase !== 'aboard') return;
     s.vanished = true; blink = { id: p.id, hide: true }; emit('vanish', { who: p.who });
-    const other = night < 6 && vm.people.find((q) => q !== p && q.phase === 'aboard'); if (other) blink.tell = other.id;
+    const other = vm.people.find((q) => q !== p && q.phase === 'aboard'); if (other) blink.tell = other.id;
   }
   // When somebody comes who is not the only thing on the landing. Seconds after the doors begin to part.
   function meet(c, soonest, seen) {
@@ -344,7 +344,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     }
     if (blink) {
       const p = person(blink.id); if (!blink.done && vm.cabinDark > 0.98) { blink.done = true; if (p) { p.hidden = blink.hide; if (!blink.hide) p.look = 'you'; } }
-      if (blink.done && blink.tell && vm.cabinDark < 0.1 && vm.phase === 'stop' && vm.t - lastSaid > 0.6) { const q = person(blink.tell); blink.tell = null; if (q && p) say(q, 'inside.left', 'in', p.who); }
+      if (blink.done && blink.tell && vm.cabinDark < 0.1 && vm.phase === 'stop' && vm.t - lastSaid > 0.6) { const q = person(blink.tell); blink.tell = null; for (const o of vm.people) if (o !== p && o.phase === 'aboard' && !o.look) o.look = 'you'; if (q && p) say(q, 'inside.left', 'in', p.who); }
     }
     vm.worn = s.lies || 0;                                         // every lie costs a tube, until morning
     // Somebody is behind you, in the door glass. She is only there for part of each floor, and never seen to move: only nearer the next time
@@ -357,11 +357,12 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
 
   // ---- the lift ---------------------------------------------------------------------------------------------------------------
   function depart() {
+    let left = null;
     const lost = vm.people.find((p) => p.hidden); blink = lost ? { id: lost.id, hide: false } : null;                  // back where they were, as if they had never been away
     let near = null;
     for (const p of vm.people) if (outside(p)) {
       const c = bodies.get(p.id).c;
-      if (c.copy) { refused = c; if (!near || p.d < near.d) near = { who: p.who, as: p.as, d: p.d }; emit('refused', { id: p.id, who: p.who }); } else miss(p.who);
+      if (c.copy) { refused = c; if (!near || p.d < near.d) near = { who: p.who, as: p.as, d: p.d }; emit('refused', { id: p.id, who: p.who }); } else { miss(p.who); left ||= p; }
       phase(p, 'gone'); p.v = 0; p.gesture = null;
     }
     for (const c of coming) if (!c.copy) miss(c.who);
@@ -370,6 +371,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const S = !haunt || haunt === 'fingers' || !who ? null : { kind: haunt, who, ...T.scare[haunt], ...(lunged ? { at: 0.12 } : {}) }; haunt = null;
     if (S && S.kind === 'slam') { S.mode = 'gap'; }
     if (refused && near && !S && !lunged && !calm) { const p = person(refused.id); if (p) say(p, 'shut', 'out'); }              // it has something to say about that, through the doors
+    else if (left && !refused && !S && !lunged) say(left, 'left', 'out');                                                       // the stairs are still there. So are they, further down
     if (!s.aboard.length && s.stop === T.alone.omenAfter) { s.omen = true; emit('omen'); }
     const taken = !s.aboard.length && s.stop >= T.alone.takenAfter;
     const crowd = inside(), sorry = crowd.length && s.missedNow;
@@ -387,7 +389,13 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const len = Math.max(s.stop === 5 ? T.time.travelLast : (lines.length ? T.time.travelTalk : T.time.travel)[night > 1 ? 1 : 0], (lines.length ? speak + T.time.line + (lines.length - 1) * T.time.speech : till + 0.7) - rest);
     legs = { from: vm.storey, w: s.world, lines, len, rest, off: false, scare: S, speak, taken, quick: S && S.kind === 'follow' ? 0.62 : 1, u: 0, x: null };
     if (!taken && !s.omen && !(night === 1 && s.stop === 1) && !calm) { const x = between(s, !!S); if (x) { legs.x = { ...x, t: S ? -till : 0, held: 0, dark: 0, step: 0, said: 0, stage: '' }; legs.lines = legs.lines.slice(-1); } }
-    to('travel');
+    legs.feed = watchful(crowd); to('travel');
+  }
+  // What the lift's own camera adds to this floor. Never while the intercom is asking what you can see, never a clue, and not every time
+  function watchful(crowd) {
+    if (legs.x || legs.scare || legs.taken || s.omen || vm.stop > 5 || (night === 1 && vm.stop < 1)) return null;
+    const n = Math.imul((s.seed | 0) + night * 131 + vm.stop * 7919, 2654435761) >>> 16, some = crowd.filter((p) => p.tIn > 4); if (s.feeds && n % 5 > 2) return null;
+    const kinds = ['turn', 'behind', 'double', 'gone'].filter((k) => k !== s.fed && (k !== 'gone' || some.length)); s.feeds = (s.feeds || 0) + 1; s.fed = kinds[(n >> 3) % kinds.length]; return { kind: s.fed, who: some.length ? some[n % some.length].id : null, on: false };
   }
   // Between floors. Returns true if it ended the night.
   function meanwhile(x) {
@@ -431,6 +439,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const L = legs;
     if (!L.off && vm.phaseT >= L.rest) { L.off = true; vm.people = vm.people.filter((p) => p.phase !== 'gone'); vm.ghost = null; vm.petals = false; vm.dark = false; emit('travel_start', { from: L.from, to: vm.nextStorey }); if (night === 1 && s.stop === 1) teach('rule'); }
     if (L.scare && vm.phaseT >= L.scare.at) { const c = L.scare; L.scare = null; frighten(c.kind, c.who, undefined, c.mode); }
+    if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) emit('feed', { kind: L.feed.kind }); L.feed.on = on; vm.feed = L.feed; }
     if (L.off && L.x && meanwhile(L.x)) return;
     if (vm.phaseT > L.rest) L.u += H / L.len; if (L.x && !L.x.done) L.u = Math.min(L.u, L.x.kind === 'hush' ? BETWEEN.hush.cap : 0.8);
     if (L.lines.length) L.u = Math.min(L.u, L.x ? 0.9 : 1);
@@ -495,10 +504,11 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       const y = e.you.at; vm.canSkip = false; vm.dip = clamp((t - y + 0.5) / 0.4) * (1 - clamp((t - y - 0.4) / 0.6));
       vm.cabinDark = vm.dip;
       if (at(y)) for (const p of vm.people) phase(p, 'gone');
-      if (at(y + 0.7)) emit('you');
-      if (at(y + 1.9)) shut('timeout');
-      if (at(y + 0.8)) add('you', 'rajan', 'corridor', { d: 5.0, v: 2.4, hurry: 1, shade: true });
-      const me = person('you'); if (me) { me.v = me.d > 0.5 ? 2.4 : 0; me.d = Math.max(0.45, me.d - me.v * H); if (me.v === 0) phase(me, 'blocked'); }
+      if (at(y + 1.9)) emit('you');                                                                      // long enough to think that it is over
+      if (at(y + 2.6)) add('you', 'nurul', 'corridor', { d: 5.4, v: 2.0, wave: 0 });
+      const me = person('you'); if (me) { me.v = toward(me.v, me.d > 0.62 ? 2.0 : 0, 9 * H); me.d = Math.max(0.42, me.d - me.v * H); if (me.v === 0) phase(me, 'blocked'); me.wave = ease(clamp((t - y - 5.9) / 0.7)); }
+      if (t >= y + 7.2) { vm.button.red = vm.button.lit = vm.button.down = true; } if (at(y + 7.2)) emit('button', { by: 'nobody' });      // red works backwards: pressing it shuts
+      if (at(y + 7.7)) shut('timeout');
     }
     if (at(e.len)) finish();
   }

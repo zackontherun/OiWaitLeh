@@ -180,7 +180,9 @@ export function createAudio(assets, opt = {}) {
         if (e.state === 'ring') { car('relay', -12, { p: .16 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .1 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .42 }); }
         if (e.state === 'ask') e.key === 'name' ? hit('v:' + askCopy(e).text, -2, { to: bus.near, p: -.8, wander: 0 }) : line(askCopy(e).text); if (e.state === 'more') { quieter(.05, 1.8); hit('v:' + moreCopy(e), -2, { to: bus.near, p: .8, wander: 0 }); } if (e.state === 'answer') { car('relay', -14, { p: .16 }); line(replyCopy(e)); if (!e.right) quieter(0.12, 1.6); } break;
       }
-      case 'you': motor = false; quieter(.12, 9); hit('v:Oi! Wait leh!', -3, { to: bus.door, p: 0, wander: 0, wet: [[bus.inDeck, .3]] }); break;
+      case 'you': motor = false; quieter(.12, 12); hit('v:Oi! Wait leh!', -3, { to: bus.door, p: 0, wander: 0, wet: [[bus.inDeck, .3]] }); break;
+      case 'button': hit('btn_down', -6, { to: bus.near, p: 0, wander: 0 }); break;
+      case 'feed': car('relay', -25, { p: -.5 }); break;
       case 'trick': if (e.state === 'home') { car('stopend', -9); quieter(.15, 3.2); } if (e.state === 'still') car('relay', -10); break;
       case 'hush': {                                                    // everything stops. What is left is very close to your ear
         const mine = () => hit(FEET[e.who] ? FEET[e.who].set : 'shoe', -10, { to: bus.near, p: .1, rate: .8 });

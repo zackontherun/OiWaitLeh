@@ -149,12 +149,12 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 
 /* ---- subtitles ---- */
 .caps { inset: 0; pointer-events: none; }
-.cap { position: absolute; left: 0; top: 0; width: max-content; font-size: 17px; text-shadow: 0 0 1px #000, 0 0 2px #000, 0 1px 3px rgba(0, 0, 0, .95), 0 0 9px rgba(0, 0, 0, .7); line-height: 1.28; opacity: 0; transition: opacity .16s ease; text-wrap: balance; text-align: center; }
+.cap { position: absolute; left: 0; top: 0; width: max-content; font-size: 17px; text-shadow: 0 0 1px #000, 0 0 2px #000, 0 1px 3px rgba(0, 0, 0, .95), 0 0 9px rgba(0, 0, 0, .7); line-height: 1.28; opacity: 0; transition: opacity .16s ease; text-wrap: balance; text-align: center; background: rgba(0, 0, 0, .42); box-shadow: 0 0 0 5px rgba(0, 0, 0, .42); border-radius: 1px; }
 .cap.l { text-align: left; }
 .cap.on { opacity: 1; }
 .cap.r { text-align: right; }
 .cap.out span { font-style: italic; }
-.cap b { font-weight: inherit; font-size: 14px; opacity: .84; margin-right: .5em; }
+.cap b { font-weight: inherit; font-size: 14px; opacity: .92; margin-right: .5em; }
 .cap i { display: none; }
 
 .turn { display: none; inset: 0; background: rgb(var(--night)); text-align: center; font-size: 19px; }

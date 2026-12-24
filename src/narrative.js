@@ -36,7 +36,8 @@ export function lineFor(e, memory = {}) {
     case 'inside.after': text = ride === 1 ? ((memory.said ||= {})['after.' + w + 0] = 1, AFTER[w][0]) : fresh(AFTER[w], 'after.' + w, 0, memory); break;
     case 'inside.friend': { const set = FRIEND[Math.min(r, FRIEND.length - 1)]; text = nth(set, e.stop + e.who.length + r); break; }
     case 'inside.swap': text = nth(SWAP[w], ride); break;
-    case 'inside.left': text = `Where did ${NAMES[other]} go? The ${LEFT[e.about]} is still here.`; break;
+    case 'inside.left': text = ride === 3 ? `Where did ${NAMES[other]} go? The ${LEFT[e.about]} is still here.` : nth(GONE, ride); break;      // said out loud once. After that you have to notice
+    case 'left': text = nth(LEFT_BEHIND, r * 2 + e.stop); break;
     case 'inside.signal': text = nth(SIGNAL[w], r)(old(w) && old(other) ? about(w, other) : other === w ? (SHE[w] ? 'that lady' : 'that man') : CALLED[other]); break;
     case 'l1.out': text = nth(OUT[w], r); break;
     case 'l1.hold': text = e.who === 'goh' ? nth(HOLD, r) : 'Come. I hold for you.'; break;
@@ -49,8 +50,10 @@ export function lineFor(e, memory = {}) {
 const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
 export const wornCopy = 'You lied. One of the lights goes out, and stays out.';
-export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
-export const youCopy = { name: 'You', text: 'Oi! Wait leh!' };
+export const teachCopy = { goal: 'Get at least three neighbours home. All four, if you can.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
+export const youCopy = { name: null, text: 'Oi! Wait leh!' };
+const GONE = ['Eh?', 'I didn’t see anything.', null, 'Don’t look at the empty space.', null];
+const LEFT_BEHIND = ['Never mind. I take the stairs. See you lower down.', 'Aiyo. I walk down. Wait for me below.', 'Okay, okay. I catch you at the next one.'];
 const LEFT = { goh: 'trolley', rajan: 'box', sim: 'plant' };
 const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];
 const RULE = {
