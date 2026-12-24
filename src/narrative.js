@@ -1,5 +1,5 @@
 // Chooses the words. Same context, same words; and small talk is never said twice in one sitting.
-import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about } from './dialogue.js';
+import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about, FRIEND } from './dialogue.js';
 import { SWAP, TOLD_BY, FOUND, LAST, afterCopy } from './story.js';
 import { person, castFor, rulesFor, SEATS } from './cast.js';
 import { HOMECOMING as HOME2, ONE_MISSING as MISSING2, ONE_HOME as HOME1, CALLED, SHE, missedLine } from './dialogue-living.js';
@@ -34,6 +34,7 @@ export function lineFor(e, memory = {}) {
       if (ride > 5 && (e.stop + r) % 3 === 0) break;             // some floors, nobody has anything to say
       text = (ride > 1 && (e.stop + r) % 2 ? fresh(LATE[w], 'late.' + w, r, memory) : null) || fresh(SMALL[w], 'small.' + w, 0, memory); break;
     case 'inside.after': text = ride === 1 ? ((memory.said ||= {})['after.' + w + 0] = 1, AFTER[w][0]) : fresh(AFTER[w], 'after.' + w, 0, memory); break;
+    case 'inside.friend': { const set = FRIEND[Math.min(r, FRIEND.length - 1)]; text = nth(set, e.stop + e.who.length + r); break; }
     case 'inside.swap': text = nth(SWAP[w], ride); break;
     case 'inside.signal': text = nth(SIGNAL[w], r)(old(w) && old(other) ? about(w, other) : other === w ? (SHE[w] ? 'that lady' : 'that man') : CALLED[other]); break;
     case 'l1.out': text = nth(OUT[w], r); break;
@@ -132,7 +133,8 @@ export function endingCopy(end, memory = {}) {
   const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
     : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? all[person(missed[0])] : n === 1 ? one[person(saved[0])] : known ? PAIR[missed.slice().sort().join(' ')] : 'Four stools at the stone table. Two people sit down, and then look at the other two.';
   const people = Object.fromEntries(SEATS.map((w) => [w, { name: NAMES[person(w)], home: saved.includes(w), line: nth(lives[person(w)][saved.includes(w) ? 'home' : 'missed'], r) }]));
-  return { title: last ? last.title : TITLE[n], line: last ? last.line : r < 4 && n ? next : line, people, next: r < 4 && n ? line : next, again: 'Go back up' };
+  const count = n && r % 2 === 1 && r < 4 ? ` ${['', 'One neighbour', 'Two neighbours', 'Three neighbours', 'Four neighbours'][n]} and you. The camera counted ${['', 'three', 'four', 'five', 'six'][n]}.` : '';      // somebody else was in there
+  return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n ? next : line) + count, people, next: r < 4 && n ? line : next, again: 'Go back up' };
 }
 
 // ---- something a person would really paste into the family group -----------------------------------------------------------------

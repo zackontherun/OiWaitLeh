@@ -1,5 +1,5 @@
 // Her hair: wet, parted, and longer than anybody's. Ribbons in the space of the head, parted along the crown, laid down the skull and then straight down.
-export function longHair(THREE, short) {
+export function longHair(THREE, short, pane = { value: 0 }) {
   short.computeBoundingBox(); const b = short.boundingBox, cx = (b.min.x + b.max.x) / 2, top = b.max.y - .048, cz = (b.min.z + b.max.z) / 2 - .005, P = [], C = [], I = []; let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const rx = .083, rz = .102, N = 2300, K = 9;
   for (let n = 0; n < N; n++) {
@@ -11,5 +11,10 @@ export function longHair(THREE, short) {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (x) => {                                  // behind the doors like the rest of her: the glass strips (pane > 0) or the gap between the leaves (pane < 0)
+    x.uniforms.uPane = pane; x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform float uPane;').replace('#include <opaque_fragment>', 'if (uPane != 0.) { vec2 q = (cameraPosition + (vAt - cameraPosition) * (.03 - cameraPosition.z) / (vAt.z - cameraPosition.z)).xy; if (uPane < 0. ? abs(q.x) > -uPane : abs(abs(q.x) - .265) > .086 || abs(q.y - 1.33) > .478) discard; if (uPane > 0.) outgoingLight *= uPane; }\n#include <opaque_fragment>');
+  };
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
 }

@@ -96,3 +96,13 @@ export const MISSED = {                                         // the last one 
   sim: { goh: ['Mdm Goh not coming?'], rajan: ['That man still got the box.'], sim: ['One more, right?'], nurul: ['That girl can run. She’ll come.'] },
   nurul: { goh: ['Shouldn’t we wait for Auntie?'], rajan: ['I’ll wait. He’s got that box.'], sim: ['Uncle’s still on the stairs?'], nurul: ['One more, right?'] },
 };
+
+// Somebody aboard mentions whoever is behind you. Once a night, and nobody explains it
+export const FRIEND = [
+  ['Your friend, which floor?', 'Your friend never press any button, ah?'],
+  ['Ask her to stand properly. So near your neck.', 'She is still behind you. Same dress as yesterday.'],
+  ['Why does she keep smelling your hair?', 'Tell your friend don’t stare at me, can?'],
+  ['Don’t turn around. She thinks you cannot see her.', 'She is standing on tiptoe now. To see your face.'],
+  ['She got in with you. She always gets in with you.', 'You never ask her name, all this while?'],
+  ['Your friend is wet. The floor is all wet.', 'She is counting us. Under her breath.', 'She has her hand over your shoulder. Don’t move.', 'When you blink, she comes closer.'],
+];

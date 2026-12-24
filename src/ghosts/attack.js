@@ -4,7 +4,7 @@
 // Order of every one of them: the sound goes, the light goes, a breath of nothing, a shape that does not move, and only then the run.
 import { clamp, lerp, ease } from './kit.js';
 import { longHair } from './hair.js';
-const REST = () => ({ on: false, lights: 1, gap: 0, lamp: null, roll: 0, zoom: 1, push: 0, black: 0, run: false });
+const REST = () => ({ on: false, lights: 1, gap: 0, lamp: null, roll: 0, zoom: 1, push: 0, black: 0, run: false, sag: 0 });
 export const RUSH = { copy: 4.55, ghost: 1.55, hold: .95 };            // seconds into each at which it reaches you. The sound is cut to these
 export const ROOF = [.7, 1.65, 2.6, 3.55, 5.0, 5.35, 5.7];                    // four steps across, a stop above you, and three knocks
 const HER = new Set(['pontianak', 'alone', 'tall']);
@@ -16,9 +16,9 @@ export function createAttack({ THREE, people }) {
   // stand them so that the head is exactly there, whatever the body has to do about it
   function put(name, x, y, z, o) {
     if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true }); if (!p) return false;
-    if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
+    if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair, p.uniforms.uPane); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
     p.p.wrong = o.wrong; p.p.shape = o.shape ?? 1; p.p.mouth = o.mouth; p.p.slack = o.reach ? 0 : 1; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
-    p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; if (p.kit.bare) { if (!p.lip) p.group.traverse((m) => { if (m.isMesh && m.geometry === p.kit.hair) p.lip = m; }); if (p.lip) p.lip.geometry = o.wrong > .5 ? p.kit.bare : p.kit.hair; } halo(p, o.halo); p.uniforms.uPane.value = o.pane || 0; return true;
+    p.group.scale.setScalar(o.scale || 1); p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; if (p.kit.bare) { if (!p.lip) p.group.traverse((m) => { if (m.isMesh && m.geometry === p.kit.hair) p.lip = m; }); if (p.lip) p.lip.geometry = o.wrong > .5 ? p.kit.bare : p.kit.hair; } halo(p, o.halo); p.uniforms.uPane.value = o.pane || 0; return true;
   }
   // t: seconds from the start of the run. It covers the lift in an eighth of a second and stops so that you have to look at it. Then the light finds the other eye.
   // No grin and nothing below the jaw: one side of a face, a mouth that has come open too far, and the dark it is standing in
@@ -75,6 +75,11 @@ export function createAttack({ THREE, people }) {
       const g = ease(clamp(s.t / .07)); out.gap = .34 * g + .02 * Math.sin(s.t * 80) * g; out.lights = lerp(1, .30, g);              // the leaves are forced, and it is standing in the gap
       if (t < 0) { out.on = put(name, .01 * Math.sin(s.t * 70), 1.42, -.02, { wrong: ease(clamp((s.t - .1) / .4)), reach: .5 * g, shake: .5, dim: .3 }); out.lamp = { x: 0, y: 1.1, z: 1.1, k: 1.3 * g, warm: 0 }; out.zoom = 1 + .5 * ease(clamp(s.t / at)); return out; }
       run(name, t, { x: 0, y: 1.42, z: -.02 }, side); out.gap = .34; return out;
+    }
+    // In the glass of the doors, over your shoulder. No sound to it, no cue: she is a little nearer each time, and nobody has said she is there
+    const b = vm.behind; if (b && b.a > .01 && vm.phase === 'travel') {
+      const a = ease(b.a), side = vm.night % 2 ? 1 : -1, size = lerp(.34, 1.45, b.k * b.k * .75 + b.k * .25); out.sag = .55 * a;
+      out.on = put('her', side * lerp(.262, .250, b.k), lerp(1.45, 1.47, b.k), .05, { scale: size, wrong: .8, shape: .22, mouth: -.35, gape: .10 * b.k, tilt: side * lerp(.02, .20, b.k), face: side * -.10, dim: 0, pane: a * lerp(.55, .95, b.k) }); return out;
     }
     away(); return out;
   } };

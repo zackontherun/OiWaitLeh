@@ -94,7 +94,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
 
   const vm = {
     t: 0, night, phase: 'intro', phaseT: 0, stop: s.stop, storey: PLAN.storeys[s.stop], nextStorey: PLAN.storeys[Math.min(6, s.stop + 1)], travel: 0, clock: '', dark: false,
-    dip: 0, cabinDark: 0, sign: null, omen: s.omen ? T.alone.rest : 0, petals: false, unease: 0, ghost: null, scare: null, canSkip: false, call: null, hush: null,
+    dip: 0, behind: { a: 0, k: 0 }, cabinDark: 0, sign: null, omen: s.omen ? T.alone.rest : 0, petals: false, unease: 0, ghost: null, scare: null, canSkip: false, call: null, hush: null,
     door: { open: 0, state: 'closed', held: false }, button: { down: false, lit: false, red: false }, people: [], loss: null, end: null,
   };
   const api = {
@@ -334,6 +334,9 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       const want = vm.hush && vm.hush.on ? (vm.button.down !== vm.hush.under ? 0.8 : 1) : spec.cabin && lit ? 1 : 0; vm.cabinDark = toward(vm.cabinDark, want, H / (want > vm.cabinDark ? L.cabinOff : L.cabinOn));
     }
     vm.worn = s.lies || 0;                                         // every lie costs a tube, until morning
+    // Somebody is behind you, in the door glass. She is only there for part of each floor, and never seen to move: only nearer the next time
+    const leg = legs && vm.phase === 'travel' ? s.stop - (night === 1 ? 1 : 0) : 0, u = vm.travel, there = leg > 0 && !vm.scare && !vm.hush && !legs.taken && !s.omen ? clamp((u - 0.08) / 0.16) * (1 - clamp((u - 0.88) / 0.08)) : 0;
+    if (vm.behind.a === 0) vm.behind.k = clamp((leg - 1) / (night === 1 ? 3 : 4)); vm.behind.a = toward(vm.behind.a, there, H / (there > vm.behind.a ? 0.8 : 0.3));
     if (vm.phase !== 'stop') vm.dip = Math.max(0, vm.dip - H * 1.6);
     const want = !s.omen ? 0 : legs && legs.taken ? 1 : A.rest; vm.omen = toward(vm.omen, want, H / (want > vm.omen ? (legs && legs.taken ? 1.2 : A.rise) : A.fade));
     const base = U.night[Math.min(night, U.night.length) - 1] + U.down * clamp((s.stop + vm.travel) / 6); vm.unease = vm.phase === 'level1' ? toward(vm.unease, base * U.deck, H * 0.2) : clamp(base);
@@ -363,7 +366,8 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       const own = refused && !refused.rule && person(refused.who), quiet = crowd.filter((p) => p.tIn > 4), pick = quiet[(vm.stop + night) % (quiet.length || 1)];
       if (own && (night === 4 || night === 5) && !s.swapped) { s.swapped = true; lines.push([own.id, 'inside.swap', null]); }      // it is one of them. It has no reason to lie
       else if (own && (night === 1 || (night > 5 && (vm.stop + s.seed) % 2 === 0))) lines.push([own.id, 'inside.after', own.who]);
-      else if ((!own || night < 6) && pick && vm.stop < 5 && !lines.length) lines.push([pick.id, 'inside.small', null]);
+      if (pick && !s.friend && s.stop >= 3 && s.aboard.length) { s.friend = true; lines.length = 0; lines.push([pick.id, 'inside.friend', null]); for (const p of crowd) p.look = 'behind'; }      // they can see who is standing behind you
+      else if ((!own || night < 6) && pick && !lines.length && vm.stop < 5) lines.push([pick.id, 'inside.small', null]);
     }
     const rest = S ? S.rest : T.time.rest, till = S ? S.at + S.dur : 0, speak = Math.max(T.time.first, till ? till + T.scare.hush : 0);
     const len = Math.max(s.stop === 5 ? T.time.travelLast : (lines.length ? T.time.travelTalk : T.time.travel)[night > 1 ? 1 : 0], (lines.length ? speak + T.time.line + (lines.length - 1) * T.time.speech : till + 0.7) - rest);

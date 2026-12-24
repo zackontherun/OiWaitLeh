@@ -11,7 +11,7 @@ const OWN = { goh: ['knock', 'knock'], sim: ['pot', 'pot'], rajan: ['shoe', 'car
 
 export function createDead(A) {
   const { db, clamp, ease, glide, hit, car, out, unison, later } = A;
-  let cry = null, creak = null, bed = 1, quiet = { to: 1, until: -1 }, bend = 0, dipping = 0, cabin = 0, still = 0, sob = 0, next = 0, home = 0, turn = 0, was = -1, owed = 0, after = null;
+  let cry = null, creak = null, bed = 1, quiet = { to: 1, until: -1 }, bend = 0, dipping = 0, cabin = 0, still = 0, sob = 0, next = 0, home = 0, turn = 0, was = -1, owed = 0, after = null, shade = false;
   const bus = () => A.bus, now = () => A.now(), gentle = () => A.soft(), side = (vm) => (vm.scare && vm.scare.side) || 1;
   const near = (name, g, o = {}) => hit(name, g, { to: bus().near, wet: [[bus().nearCar, 0.3]], ...o });
   // it comes. The building has been silent for a second already; this is the only thing louder than the door has ever been
@@ -115,8 +115,9 @@ export function createDead(A) {
     if (going && vm.omen > 0.3 && vm.phase !== 'loss' && A.clock() > next) { next = A.clock() + 5 + 5 * A.rnd(); turn++; if (turn % 2) car('d:brush', -23, { p: A.rnd() - 0.5 }); else car('drip', -21, { rate: 0.7, p: A.rnd() - 0.5 }); }
     const c = vm.cabinDark || 0; if (going && vm.phase !== 'loss') { if (c > 0.12 && cabin <= 0.12) car('d:sag', -15, { len: 0.5 }); if (c < 0.6 && cabin >= 0.6) car('tink', -19); } cabin = c;
     if (vm.phase === 'loss' && going) lossFrame(vm);
+    const b = vm.behind || { a: 0, k: 0 }, seen = b.a > 0.5 && vm.phase === 'travel'; if (going && seen && !shade && b.k > 0.2) { const p = vm.night % 2 ? 0.75 : -0.75; near('d:near', -30 + 13 * b.k + (gentle() ? -6 : 0), { at: 0.5, p, from: HUSHED[1 + (b.k > 0.7)], len: 1.5 }); if (b.k > 0.9) near('d:brush', -20, { at: 1.7, p }); } shade = seen;      // breath, on the side she is on
     const taken = vm.phase === 'travel' && vm.omen > 0.9 && vm.phaseT > TUNING.alone.taken - 0.6;                             // she is up there. Everything holds its breath
-    const want = Math.min(A.clock() < quiet.until ? quiet.to : 1, vm.phase === 'stop' ? still : 1, taken ? 0 : 1); if (Math.abs(want - bed) > 0.004 || want !== bed) { glide(bus().bed.gain, want < 0.01 ? 0 : want, want < bed ? 0.03 : 0.45); bed = want; }
+    const want = Math.min(A.clock() < quiet.until ? quiet.to : 1, vm.phase === 'stop' ? still : 1, taken ? 0 : 1, 1 - 0.75 * b.a * b.k); if (Math.abs(want - bed) > 0.004 || want !== bed) { glide(bus().bed.gain, want < 0.01 ? 0 : want, want < bed ? 0.03 : 0.45); bed = want; }
     return bed;
   }
   function reset() { hushCry(0.05); rest(); quiet = { to: 1, until: -1 }; dipping = 0; home = 0; was = -1; next = 0; cabin = 0; owed = 0; after = null; }
