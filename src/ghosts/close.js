@@ -16,10 +16,11 @@ const SHOT = {
   tall: { sheet: 'tall', at: .15, end: 1.42, shake: .5, keys: [[0, 0, 1, 0, .10, 0, .9, 1.6], [.08, 1, 1, 0, .05, 0, 1, 1.2], [.15, 2, 1, 0, .03, .01, 1, .8], [.21, 3, 1, 0, .02, -.01, 1, .4], [.27, 4, 1.0, 0, 0, 0, 1.1, 0], [.72, 4, 1.06, 0, 0, 0, 1.1, 0], [.721, 5, 1.0, 0, 0, 0, 1.1, 0], [.95, 5, 1.05, 0, 0, 0, 1.1, 0], [.951, 6, 1, 0, 0, 0, 1.15, 0], [1.2, 6, 1.04, 0, 0, 0, 1.15, 0], [1.201, 7, 1.0, 0, 0, 0, 1.15, 0], [1.42, 7, 1.02, 0, 0, 0, 1, 0]] },
   alone: { sheet: 'above', at: .15, end: 1.40, shake: .9, keys: [[0, 0, 1, 0, .16, .03, .7, 1.8], [.16, 0, 1.03, 0, .02, 0, .9, .8], [.34, 1, 1.0, 0, 0, 0, 1, .3], [.52, 1, 1.05, 0, 0, .01, 1, 0], [.60, 2, .94, 0, 0, -.01, 1.1, 0], [.68, 3, .88, 0, 0, .01, 1.12, 0], [.76, 3, .96, 0, 0, -.015, 1.12, 0], [1.40, 3, 1.03, 0, 0, -.03, 1.05, 0]] },
   copy: { sheet: 'who', at: 3.2, end: 1.10, shake: 1, keys: [[0, 0, 1.0, 0, 0, 0, .9, .8], [.13, 0, 1.12, 0, 0, .01, 1, .3], [.14, 1, 1.0, 0, 0, -.02, 1.05, .2], [.22, 1, 1.16, 0, 0, 0, 1.1, 0], [.23, 2, .84, 0, 0, .02, 1.1, 0], [.32, 2, .93, 0, 0, 0, 1.1, 0], [1.10, 2, 1.01, 0, .01, -.03, 1.05, 0]] },
+  between: { sheet: 'who', at: .15, end: 1.35, shake: 1, keys: [[0, 0, .7, 0, 0, 0, .5, 1.6], [.10, 0, .9, 0, 0, .01, .9, .6], [.101, 1, .95, 0, 0, -.02, 1.05, .2], [.22, 1, 1.12, 0, 0, 0, 1.1, 0], [.23, 2, .84, 0, 0, .02, 1.1, 0], [.36, 2, .93, 0, 0, 0, 1.1, 0], [1.35, 2, 1.06, 0, .01, -.03, 1.0, 0]] },
   slam: { sheet: 'who', at: 0, end: 1.0, shake: 1.3, keys: [[0, 1, .78, 0, 0, 0, .55, 1.6], [.06, 1, .98, 0, 0, 0, .9, .6], [.061, 3, 1.14, 0, .02, .012, 1.4, 0], [.50, 3, 1.09, 0, .02, 0, 1.3, 0], [.501, 4, 1.06, 0, .02, 0, 1.35, 0], [1.0, 4, 1.10, 0, .02, 0, 1.2, 0]] },
 };
 const SHEET = { pontianak: ['ghosts_pontianak.webp', 4, 2], tall: ['ghosts_tall.webp', 4, 2], above: ['ghosts_above.webp', 2, 2], goh: ['ghosts_goh.webp', 3, 2], rajan: ['ghosts_rajan.webp', 3, 2], sim: ['ghosts_sim.webp', 3, 2], nurul: ['ghosts_nurul.webp', 3, 2] };
-const PEAK = { pontianak: 4, tall: 4, alone: 2, copy: 0, slam: 3 };       // the one picture the softer setting shows, slowly
+const PEAK = { pontianak: 4, tall: 4, alone: 2, copy: 0, between: 0, slam: 3 };       // the one picture the softer setting shows, slowly
 
 export function makeClose(assets) {
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.25, .25, .5, -.5, -10, 10), val = (value) => ({ value }), blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
@@ -41,7 +42,7 @@ export function makeClose(assets) {
   return { scene, camera: cam, warmer, get, load() { for (const k of ['pontianak', 'tall', 'goh', 'nurul', 'sim', 'rajan', 'above']) get(k); },
     update(vm, dt, { soft, reduced }) {
       // whoever may need a face soon has it on the card already
-      if (vm.ghost && vm.ghost.kind === 'pontianak') warm('pontianak'); if (vm.ghost && vm.ghost.kind === 'tall') warm('tall'); if (vm.omen > 0) warm('above'); for (const p of vm.people) if (p.id !== p.who) warm(p.who); if (vm.scare) warm(vm.scare.who);
+      if (vm.ghost && vm.ghost.kind === 'pontianak') warm('pontianak'); if (vm.ghost && vm.ghost.kind === 'tall') warm('tall'); if (vm.omen > 0) warm('above'); if (vm.hush) warm(vm.hush.who); if (vm.call && vm.call.about) warm(vm.call.about); for (const p of vm.people) if (p.id !== p.who) warm(p.who); if (vm.scare) warm(vm.scare.who);
       const w = which(vm); mesh.visible = false; warmer.visible = !!want; if (!w) return;
       const { S, name, k, t } = w, map = get(k), end = S.end, gentle = soft || reduced; if (t < 0) { warm(k); warmer.visible = !!want; return; }
       const loss = vm.phase === 'loss', long = loss ? Math.min(2.15, end + .9) : end + .10; if (t > long || (!map && !loss)) return; mesh.visible = true; if (map) { u.map.value = map; if (!warmed.has(k)) { warmed.add(k); keep(k); } } u.uFlip.value = w.flip;

@@ -1,5 +1,7 @@
 // Chooses the words. Same context, same words; and small talk is never said twice in one sitting.
-import { NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about } from './dialogue.js';
+import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about } from './dialogue.js';
+import { SWAP, TOLD_BY, FOUND, LAST, afterCopy } from './story.js';
+export * from './story.js';
 
 const nth = (a, i) => a[((i % a.length) + a.length) % a.length];
 const time = (s) => Math.min(3.6, 1.2 + s.split(' ').length * 0.32);
@@ -20,13 +22,16 @@ export function lineFor(e, memory = {}) {
     case 'balk': text = nth(BALK[w], r); break;
     case 'call.return': text = nth(CALL[w].back, r); break;
     case 'call.return2': text = nth(CALL[w].back2, r); break;
+    case 'shut': text = nth(SHUT[w], r + e.stop); break;
     case 'board.first': text = ride > 4 && (r + e.stop) % 2 ? null : nth(BOARD[w].first, r); break;
     case 'board.return': text = nth(BOARD[w].back, r); break;
     case 'inside.small':
+      if (TOLD_BY[w][ride - 1]) { text = fresh(TOLD_BY[w][ride - 1], `told.${ride}.${w}`, 0, memory); if (text) break; }          // the story first
       if (NEAR[e.ghost]) { text = fresh(NEAR[e.ghost][w], e.ghost + '.' + w, r, memory); if (text) break; }
-      if (ride > 2 && (e.stop + r) % 3 === 0) break;             // some floors, nobody has anything to say
+      if (ride > 5 && (e.stop + r) % 3 === 0) break;             // some floors, nobody has anything to say
       text = (ride > 1 && (e.stop + r) % 2 ? fresh(LATE[w], 'late.' + w, r, memory) : null) || fresh(SMALL[w], 'small.' + w, 0, memory); break;
     case 'inside.after': text = ride === 1 ? ((memory.said ||= {})['after.' + w + 0] = 1, AFTER[w][0]) : fresh(AFTER[w], 'after.' + w, 0, memory); break;
+    case 'inside.swap': text = nth(SWAP[w], ride); break;
     case 'inside.signal': text = nth(SIGNAL[w], r)(about(w, e.about || w)); break;
     case 'l1.out': text = nth(OUT[w], r); break;
     case 'l1.hold': text = w === 'goh' ? nth(HOLD, r) : 'Come. I hold for you.'; break;
@@ -38,34 +43,37 @@ export function lineFor(e, memory = {}) {
 // ---- the title and the three things the game ever tells you ----------------------------------------------------------------
 const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
-export const teachCopy = { goal: 'Bring your neighbours down.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.' };
+export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.' };
 
 // ---- the nights. The line under the name is the only warning anybody gives you, and it is true ------------------------------------
 const NIGHT = [
-  ['The Red Wheel', 'One lift is working. Four people are still upstairs.'],
+  ['The Red Wheel', 'If somebody is already inside, that is not them outside.'],
   ['Frangipani', 'If the light dips, do not hold for long.'],
-  ['The Tall One', 'It bends only while you hold.'],
+  ['The Tall One', 'It bends only while you hold. If you are called from behind, don’t turn.'],
   ['No Light', 'Remember who is already with you.'],
+  ['12.43', '31 December. They all want to go home.'],
 ];
 const EVERYBODY = ['Everybody who is left is coming down.', 'They have your floor now.', 'Count them. Then count again.', 'You know the rules. So do they.'];
-export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || ['Everybody', nth(EVERYBODY, n - 5)]; return { n, name, line }; }
+export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || ['Everybody', nth(EVERYBODY, n - 6)]; return { n, name, line }; }
 
 // ---- after a loss: the plain fact first, and only later the way it feels ------------------------------------------------------
 const LOSS = {
-  goh: { line: ['Mdm Goh got in. She was already inside.', 'There are two of her now.', 'Two red wheels. They stopped together.'], evidence: 'The same red wheel, outside and inside.' },
-  rajan: { line: ['Mr Rajan got in. He was already inside.', 'There are two of him now.', 'Two parcels, one address.'], evidence: 'The same taped corner, outside and inside.' },
-  sim: { line: ['Uncle Sim got in. He was already inside.', 'There are two of him now.', 'Two plants. Every leaf the same.'], evidence: 'The same plant, outside and inside.' },
-  nurul: { line: ['Nurul got in. She was already inside.', 'There are two of her now.', 'Two drinks. Neither one is melting.'], evidence: 'The same drink, outside and inside.' },
+  goh: { line: ['You let in a second Mdm Goh. The real one was already with you.', 'There are two of her now.', 'Two red wheels. They stopped together.'], evidence: 'The same red wheel, outside and inside.' },
+  rajan: { line: ['You let in a second Mr Rajan. The real one was already with you.', 'There are two of him now.', 'Two parcels, one address.'], evidence: 'The same taped corner, outside and inside.' },
+  sim: { line: ['You let in a second Uncle Sim. The real one was already with you.', 'There are two of him now.', 'Two plants. Every leaf the same.'], evidence: 'The same plant, outside and inside.' },
+  nurul: { line: ['You let in a second Nurul. The real one was already with you.', 'There are two of her now.', 'Two drinks. Neither one is melting.'], evidence: 'The same drink, outside and inside.' },
   pontianak: { line: ['The doors were open too long. She got in.', 'One more dip of the light. That was enough.', 'She was never walking. You only saw her standing.'], evidence: 'Every time the light dipped, she was nearer.' },
   tall: { line: ['You held too long. It bent all the way down.', 'It wanted to see who was pressing.', 'It has found the height of the door.'], evidence: 'It bends while you hold. Let go and it goes back up.' },
+  between: { line: ['You let the light go out. It was standing right there.', 'It asked you to let go. You did.', 'It only needed four steps.'], evidence: '' },
+  under: { line: ['There was a finger on the button already. You held its hand.', 'It wanted you to hold. You did.', 'It said quick. You were quick.'], evidence: '' },
   alone: { line: ['You left everybody. She does not mind.', 'Nobody was with you. Somebody is now.', 'She only takes people who ride alone.'], evidence: 'Hair, hanging from the light. You were riding alone.' },
 };
 const told = new WeakMap(), losses = {};
 export function lossCopy(loss) {
-  const k = loss && (loss.cause && loss.cause !== 'copy' ? loss.cause : loss.who), c = LOSS[k];
+  const k = loss && (loss.cause && loss.cause !== 'copy' ? loss.cause : loss.who), c = LOSS[k === 'between' && loss.under ? 'under' : k];
   if (!c) return { line: 'They were already inside.', evidence: 'Look at who is already inside.' };
   if (!told.has(loss)) told.set(loss, (losses[k] = (losses[k] || 0) + 1) - 1);
-  return { line: nth(c.line, told.get(loss)), evidence: c.evidence };
+  return { line: nth(c.line, told.get(loss)), ...(k === 'between' ? { retry: 'Back to the last floor' } : {}), evidence: c.evidence };
 }
 
 // ---- who came home ------------------------------------------------------------------------------------------------------------------
@@ -101,16 +109,14 @@ const PAIR = {                                                   // the two who 
 };
 const TITLE = ['Nobody came home.', 'One came home.', 'Two came home.', 'Three came home.', 'All four came home.'];
 const NEXT = {                                                   // what you notice on the way to your own door. Tomorrow night's, already
-  some: ['There is a smell of flowers by the letterboxes.', 'The stairwell lights go out from the top, one by one.', 'The void deck lights buzz, and one of them stops.', 'There is a new notice on the board. It has four names, and yours.'],
-  late: ['The lift goes back up. You did not press anything.', 'Upstairs, somebody presses the button.', 'Lift B has been under repair for a year. It is coming down.', 'You hear “Wait ah” from the fourth storey. Nobody lives there now.'],
   none: ['On the stairs, four people. Then five.'],
 };
 export function endingCopy(end, memory = {}) {
-  const saved = (end && end.saved) || [], missed = Object.keys(NAMES).filter((w) => !saved.includes(w)), n = saved.length, r = Math.max(0, (memory.ride || 1) - 1), next = !n ? nth(NEXT.none, r) : r < NEXT.some.length ? NEXT.some[r] : nth(NEXT.late, r);
+  const saved = (end && end.saved) || [], missed = Object.keys(NAMES).filter((w) => !saved.includes(w)), n = saved.length, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : FOUND[r] || afterCopy(r + 1);
   const line = n === 4 ? nth(['Mdm Goh is holding the door. This time she is waiting for you.', 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
     : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? ONE_MISSING[missed[0]] : n === 1 ? ONE_HOME[saved[0]] : PAIR[missed.slice().sort().join(' ')];
   const people = Object.fromEntries(Object.keys(NAMES).map((w) => [w, { name: NAMES[w], home: saved.includes(w), line: nth(HOMECOMING[w][saved.includes(w) ? 'home' : 'missed'], r) }]));
-  return { title: TITLE[n], line, people, next, again: 'Go back up' };
+  return { title: last ? last.title : TITLE[n], line: last ? last.line : r < 4 && n ? next : line, people, next: r < 4 && n ? line : next, again: 'Go back up' };
 }
 
 // ---- something a person would really paste into the family group -----------------------------------------------------------------

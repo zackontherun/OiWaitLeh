@@ -9,7 +9,7 @@ const store = () => { try { return globalThis.localStorage || null; } catch { re
 const count = (x, max = 1e6) => (Number.isInteger(x) && x >= 0 ? Math.min(x, max) : 0);
 const names = (x, ok) => (Array.isArray(x) ? [...new Set(x)].filter((n) => ok.includes(n)) : []);
 const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
-export const ENDINGS = ['nobody', 'some', 'everyone', 'copy', 'pontianak', 'tall', 'alone'];
+export const ENDINGS = ['nobody', 'some', 'everyone', 'copy', 'pontianak', 'tall', 'alone', 'between'];
 export const SCARES = ['stare', 'fingers', 'scratch', 'follow', 'slam'];
 
 // { settings, unlocked: highest night open, nights: { n: { home: who came home on its best run, plays } }, lastNight: { who: 'home' | 'left' } from the last finished night,

@@ -40,8 +40,8 @@ export const curious = (v, m) => {                                // a first-tim
 
 const OUT = new Set(['approach', 'wait', 'blocked']), IN = new Set(['aboard', 'crossing', 'leaving']), must = (ok, why) => { if (!ok) assert.fail(why()); };
 export function referee(ride) {
-  let last = {}, stop = -1, sig = '', aboard = [], clock = 0, shutAt = null, was = { dip: 0, dark: 0, omen: ride.vm.omen, gd: 0, gk: null, t: 0, scare: null }, lit = -9;
-  const missed = Object.fromEntries(Object.entries(ride.truth.truth).map(([w, t]) => [w, t.missed])), log = { stops: [], events: [], longestShut: 0 };
+  let last = {}, stop = -1, sig = '', aboard = [], clock = 0, shutAt = null, asked = false, was = { dip: 0, dark: 0, omen: ride.vm.omen, gd: 0, gk: null, t: 0, scare: null }, lit = -9;
+  const missed = Object.fromEntries(Object.entries(ride.truth.truth).map(([w, t]) => [w, t.missed])), log = { stops: [], events: [], longestShut: 0, longestAsked: 0 };
   return {
     log,
     look() {
@@ -87,23 +87,26 @@ export function referee(ride) {
       if (e.type === 'say') assert.ok(!was.scare || e.place === 'out', `${e.key} during ${was.scare && was.scare.kind}`);
       if (e.type === 'loss') { const g = ride.vm.ghost; if (e.cause === 'pontianak') assert.ok(ride.vm.door.open >= TUNING.door.entry - 0.03 && g.d === 0); if (e.cause === 'tall') assert.ok(g.bend === 1); if (e.cause === 'alone') assert.equal(ride.truth.aboard.length, 0); }
       if (e.type === 'missed') missed[e.who] = (missed[e.who] || 0) + 1;
-      if (e.type === 'door_shut') shutAt = ride.vm.t;
-      if (e.type === 'door_opening' && shutAt !== null) { log.longestShut = Math.max(log.longestShut, ride.vm.t - shutAt); shutAt = null; }
+      if (e.type === 'door_shut') { shutAt = ride.vm.t; asked = false; } if (e.type === 'call' || e.type === 'hush' || e.type === 'trick') asked = true;
+      if (e.type === 'door_opening' && shutAt !== null) { const k = asked ? 'longestAsked' : 'longestShut'; log[k] = Math.max(log[k], ride.vm.t - shutAt); shutAt = null; }
     },
   };
 }
 
+// The intercom only asks what can be seen from where you stand. A story question has no wrong answer.
+export const answer = (vm) => { const ab = vm.people.filter((p) => p.phase === 'aboard').map((p) => p.who); return vm.call.key === 'who' ? ab.includes(vm.call.about) : vm.call.key === 'count' ? ab.length === vm.call.n : vm.call.key !== 'name'; };
 // Plays a ride with a policy: (what you see, memory) -> should the thumb be down? latency = seconds of human delay.
-export function play(opts, policy, { latency = 0, until = () => false, dt = STEP, check = true, max = 400 } = {}) {
-  const ride = createRide(opts), ref = referee(ride), m = { relaxed: !!opts.relaxed }, queue = []; let done = false;
+export function play(opts, policy, { latency = 0, until = () => false, dt = STEP, check = true, max = 400, answers = true } = {}) {
+  const ride = createRide(opts), ref = referee(ride), m = { relaxed: !!opts.relaxed }, queue = [], thumb = []; let done = false;
   for (let i = 0; !done && i < max / dt; i++) {
-    queue.push(!!policy(see(ride.vm), m, ride)); const want = queue.length > Math.round(latency / dt) ? queue.shift() : false;
-    if (want && !ride.vm.button.down && ride.vm.button.lit) ride.press(); else if (!want && ride.vm.button.down) ride.release();
+    queue.push(!!policy(see(ride.vm), m, ride)); let want = queue.length > Math.round(latency / dt) ? queue.shift() : false;
+    const q = ride.vm; if (answers && (q.call || q.hush)) want = q.hush ? !q.hush.under : q.call.state === 'ask' && answer(q);
+    if (want && !ride.vm.button.down && ride.vm.button.lit) { ride.press(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'press']); } else if (!want && ride.vm.button.down) { ride.release(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'release']); }
     ride.tick(dt); if (check) ref.look();
     for (const e of ride.drain()) { ref.hear(e); if (e.type === 'ride_done') done = true; }
     if (until(ride, ref.log)) break;
   }
-  return { ride, vm: ride.vm, log: ref.log, done, saved: ride.vm.end ? ride.vm.end.saved.length : null, lost: ride.vm.loss };
+  return { ride, vm: ride.vm, log: ref.log, thumb, done, saved: ride.vm.end ? ride.vm.end.saved.length : null, lost: ride.vm.loss };
 }
 export const count = (log, type) => log.events.filter((e) => e.type === type).length;
 export function rng(seed) { let a = seed | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

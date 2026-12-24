@@ -82,7 +82,7 @@ test('pacing of the first ride', () => {
   for (const [name, policy] of [['perfect, 0.35 s reactions', solve], ['curious first-timer who holds to look, 0.45 s', curious]]) {
     const p = play({ ride: 1, seed: 1 }, policy, { latency: name.startsWith('perfect') ? 0.35 : 0.45 }), e = p.log.events, open = e.filter((x) => x.type === 'door_opening' && !x.again).map((x) => x.t), shut = e.filter((x) => x.type === 'door_shut').map((x) => x.t), end = e.find((x) => x.type === 'ride_done').t;
     console.log(`  ${name}: doors open to shut ${[19, 16, 13, 10, 7, 4].map((s, i) => s + ' ' + (shut[i] - open[i]).toFixed(1)).join(' | ')} | shut to open ${shut.map((x, i) => (open[i + 1] - x).toFixed(1)).join(' ')} | Level 1 ${(end - open[6]).toFixed(1)} | total ${end.toFixed(1)} s | home ${p.saved}`); assert.equal(p.saved, 4);
-    assert.ok(p.log.longestShut < 7);
+    assert.ok(p.log.longestShut < 7, 'a wait with nothing to do'); assert.ok(p.log.longestAsked < 12, 'a wait with something to do');
   }
   const t = play({ ride: 1, seed: 1 }, nothing); assert.equal(t.lost.cause, 'alone');
 });

@@ -10,7 +10,7 @@ await p.evaluate((policy) => {
     let want = false; const nxt = out[0];
     if (policy === 'all') want = true; else if (policy === 'none') want = false; else if (policy === 'redwheel') want = vm.stop < 3 || !!(nxt && !ab.has(nxt.who)); else want = !!(nxt && !ab.has(nxt.who));
     if (want && !B.down && vm.door.state !== 'closed') { G.H.onPress(); B.down = true; } else if (!want && B.down) { G.H.onRelease(); B.down = false; } };
-  G.H.onStart();
+  (G.auto = 1, G.H.onStart());
 }, policy);
 let t = 0, n = 0, last = ''; const seen = [];
 while (t < max) {

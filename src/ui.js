@@ -5,7 +5,7 @@ const words = { ...N };
 
 const NAMES = { goh: 'Mdm Goh', rajan: 'Mr Rajan', sim: 'Uncle Sim', nurul: 'Nurul' };
 const ORDER = ['goh', 'rajan', 'sim', 'nurul'];
-const NIGHTS = ['The Red Wheel', 'Frangipani', 'The Tall One', 'No Light', 'Everybody'];
+const NIGHTS = ['The Red Wheel', 'Frangipani', 'The Tall One', 'No Light', '12.43', 'Everybody'];
 const SAY = {                                                  // used only where the narrative leaves a gap
   loading: 'The lift is coming.', slow: 'It is taking a while. It may be the connection.', broken: 'The lift is out of service on this phone.', reload: 'Try again',
   tagline: ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'],
@@ -244,7 +244,7 @@ export function createUI(root, H) {
   const night = (n) => { const c = words.nightCopy && words.nightCopy(n); return { n, name: str(c, 'name') || NIGHTS[Math.min(n, NIGHTS.length) - 1], line: str(c, 'line') }; };
   const home = () => (data.end && data.end.saved) || [], gone = () => ORDER.filter((w) => !home().includes(w));
   function screen(n, d = {}) {
-    const prev = name; name = n; data = d || {}; shownAt = now(); sheet = null; leaving = 0; hush = 0; lesson.stop(); wipeCaptions(); clearTimeout(slow); root.classList.remove('leaving'); unname();
+    const prev = name; name = n; data = d || {}; shownAt = now(); sheet = null; leaving = 0; hush = 0; lesson.stop(); asking = false; root.classList.remove('asking'); ring.classList.remove('answer'); wipeCaptions(); clearTimeout(slow); root.classList.remove('leaving'); unname();
     if (n !== 'ride') { owner = null; fingers.clear(); ready = false; hold.classList.remove('down'); }       // whoever is still holding on is not answering this screen
     if (n === 'loading') { veil.style.opacity = 1; slow = setTimeout(() => { loadLine.textContent = live.textContent = SAY.slow; load.classList.add('slow'); }, STALLED); }
     if (n === 'title') {
@@ -371,7 +371,7 @@ export function createUI(root, H) {
   }
 
   // ---- every frame ----
-  let wait = 0;
+  let wait = 0, asking = false;
   function tick(dt, vm) {
     vmNow = vm || vmNow;
     if (leaving && (leaving -= dt) <= 0) { leaving = 0; const f = next; next = null; f(); }
@@ -382,7 +382,7 @@ export function createUI(root, H) {
       const p = clamp(held() / HOLD_TO_BEGIN, 0, 1), t = name === 'title'; ring.style.setProperty('--p', p); if (t) part(ease(p) * 0.16, false);
       if (p >= 1 && !ready) { ready = true; buzz(10); t ? setCue(...around(SAY.ready)) : setCue(SAY.ready); } else if (t && !ready && held() > 0.12) setCue(...around(SAY.again));
     } else if (name === 'ride') {
-      lesson.tick(dt); if (!rest.hidden && vmNow && vmNow.loss) rest.hidden = true;
+      if (asking && vmNow && vmNow.call) ring.style.setProperty('--p', vmNow.call.k || 0); lesson.tick(dt); if (!rest.hidden && vmNow && vmNow.loss) rest.hidden = true;
       wait = vmNow && vmNow.end && vmNow.canSkip ? wait + dt : 0; if (wait > 1.2) setCue(SAY.goon, '', 'faint');
     }
     captions(dt);
@@ -396,6 +396,9 @@ export function createUI(root, H) {
   motion(); place();
   return {
     layout(l) { if (l) L = l; place(); }, screen, tick, caption,
+    // a question from the intercom, or an order in the dark. keep: no yes to fill the ring with
+    trick(x, n) { if (name !== 'ride' || !x) { if (!x && card.classList.contains('on')) unname(); return; } cardT = -1; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.title); if (x.line) phrases(el('p', '', card), x.line); root.dataset.card = ''; card.classList.add('on'); live.textContent = `${x.title} ${x.line}`; },
+    ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
     teach(key, text) { if (name === 'ride') lesson.set(key ?? null, text); },
     fatal(message) { screen('fatal', { message }); },
     button: () => (/title|loss|evidence|ending/.test(name) ? { lit: !sheet, down: owner !== null } : null),   // the lift's own button is live on these screens too

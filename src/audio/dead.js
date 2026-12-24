@@ -54,7 +54,7 @@ export function createDead(A) {
   }
   function loss(vm) {
     hushCry(0.02); rest(); const c = vm.loss && vm.loss.cause; still = 1; was = -1;
-    if (c === 'pontianak') face('pont'); else if (c === 'tall') face('tallrun'); else if (c === 'alone') face('above');
+    if (c === 'pontianak') face('pont'); else if (c === 'tall') face('tallrun'); else if (c === 'alone' || c === 'between') face('above');
     drop(c && c !== 'copy' ? 0 : 1, 2.4);
   }
   function lossFrame(vm) {
@@ -81,7 +81,7 @@ export function createDead(A) {
       case 'door_open': if (vm.petals && !home) { home = 1; out('d:petal', -13, { at: 0.35, p: -0.12 }); } break;
       case 'omen': car('d:brush', -17, { at: 0.6 }); car('drip', -15, { at: 3.0, rate: 0.72, p: 0.1 }); next = A.clock() + 7; break;
       case 'scare': scare(e, vm); break;
-      case 'loss': loss(vm); break;
+      case 'loss': quiet = { to: 1, until: -1 }; loss(vm); break;
       case 'balk': near('d:gasp', -17, { to: bus().door, p: 0.05 }); break;
       case 'travel_start': rest(); hushCry(0.05); home = 0; dipping = 0;
         if (Math.abs(vm.phaseT - TUNING.scare.slam.rest) < 0.04 && vm.phaseT >= TUNING.scare.slam.rest) later(TUNING.scare.slam.at - 0.55 - vm.phaseT, () => drop(0, 0.7)); break;      // a lift that waits this long is about to be hit
@@ -102,5 +102,5 @@ export function createDead(A) {
     return bed;
   }
   function reset() { hushCry(0.05); rest(); quiet = { to: 1, until: -1 }; dipping = 0; home = 0; was = -1; next = 0; cabin = 0; }
-  return { event, frame, reset, get bed() { return bed; } };
+  return { event, frame, reset, quieten: drop, get bed() { return bed; } };
 }

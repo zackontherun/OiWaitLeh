@@ -115,7 +115,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     const g = open < .04 && ghosts.glass ? ghosts.glass(vm) : null, u = pressed.uniforms; mPressed.visible = !!(g && g.texture); const dim = mPressed.visible ? .24 : .5; glassL.uniforms.uGlass.value = glassR.uniforms.uGlass.value = dim; if (!mPressed.visible) return;
     const sc = vm.scare || {}, w = g.uv, im = g.texture.image || {}, follows = sc.kind === 'follow'; u.tG.value = g.texture; if (Array.isArray(w)) u.uGuv.value.set(...w); else if (w && w.isVector4) u.uGuv.value.copy(w); else u.uGuv.value.set(0, 0, 1, 1);
     const q = u.uGuv.value, asp = g.aspect || Math.abs((im.width || 1) * (q.z - q.x)) / Math.max(1, Math.abs((im.height || 1) * (q.w - q.y))), h = g.scale || 1; u.uGpos.value.set(g.x || 0, g.y ?? 1.35, h, h * asp); u.uGdark.value = clamp(g.dark || 0);
-    let off = 0; if (follows && moving && !hush.reduced) { off = -(((shaft.uniforms.uY.value % 3) + 3) % 3); if (off < -1.5) off += 3; } u.uGoff.value = off; u.uGwin.value = follows && !hush.reduced ? 1 : 0; const p = follows ? .85 : .55; u.uGlow.value.set(p * (.5 + .5 * cK[0]), p * (.55 + .45 * cK[1]), p * (.5 + .4 * cK[2]));
+    let off = 0; if (follows && moving && !hush.reduced) { off = -(((shaft.uniforms.uY.value % 3) + 3) % 3); if (off < -1.5) off += 3; } u.uGoff.value = off; u.uGwin.value = follows && !hush.reduced ? 1 : 0; const p = vm.hush ? 2.1 : follows ? .85 : .55; u.uGlow.value.set(p * (.5 + .5 * cK[0]), p * (.55 + .45 * cK[1]), p * (.5 + .4 * cK[2]));
   }
 
   function render(vm, dt, { shot = 'ride', shotT = 0, focus = null } = {}) {
@@ -141,12 +141,12 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     if (look.drip && !still) { st.dripT += dt; if (st.dripT > 3.1) st.dripT -= 3.1; const a = st.dripT - .72; lu.uDrip.value.set(look.drip[0], look.drip[1], a, 0); drop.visible = !moving && a < 0 && a > -.72; drop.position.set(look.drip[0], 2.58 - 4.9 * (a + .72) ** 2, look.drip[1]); } else { lu.uDrip.value.z = -1; drop.visible = false; }
     // what the open door lets in, and what glows by itself when nothing else does
     const spill = lvl1 ? [.9, .85, .7] : [.55 * k.T[0] + .5 * k.W[0], .62 * k.T[1] + .34 * k.W[1], .56 * k.T[2] + .2 * k.W[2]];
-    st.press = follow(st.press, vm.button.down ? 1 : 0, vm.button.down ? 40 : 16, dt); st.lit = follow(st.lit, shot === 'title' ? 0 : vm.button.lit ? 1 : .018, 9, dt); const ring = st.lit * mix(1, .3, st.cold) * lit;
+    st.press = follow(st.press, vm.button.down ? 1 : 0, vm.button.down ? 40 : 16, dt); st.lit = follow(st.lit, shot === 'title' ? 0 : vm.hush && vm.button.down === !!vm.hush.under ? .10 + (still ? 0 : .07 * Math.sin(t * 5)) : vm.button.lit ? 1 : .018, 9, dt); const ring = st.lit * mix(1, .3, st.cold) * lit;
     const slide = open * .575, red = (inLoss ? .030 : .020) * mix(1, .5, f.black), wide = .10 * st.cd * lit + .022 * f.black + .02 * omen;
     for (const m of [cab, doorL, doorR, glassL, glassR]) { const u = m.uniforms; v(u.kK, cK); v(u.kS, spill, 1.15 * (1 + .5 * st.cd)); u.uTitle.value = st.title; u.uRed.value = red; u.uStrip.value = strip; u.uStripY.value = stripY; u.uEdge.value = L.W / 2 / (view.s * view.z) > .24 ? 1 : 0; v(u.uRing, [1, .52, .20], ring * (.05 + .62 * st.cd)); v(u.uRedWide, [1, .05, .03], wide); }
     doorL.uniforms.uSlide.value.x = glassL.uniforms.uSlide.value.x = -slide; doorR.uniforms.uSlide.value.x = glassR.uniforms.uSlide.value.x = slide; atGlass(vm, moving, open, cK);
     // indicator
-    const text = shot === 'title' ? '19' : String(vm.storey), arrow = inLoss && (!f.copy || f.t > 2.2) ? 'u' : vm.phase === 'travel' ? 'd' : '', key = text + arrow; if (key !== st.text) { st.text = key; lamps.image.data.set(bits(text, arrow)); lamps.needsUpdate = true; } led.uniforms.uOn.value = shot === 'title' ? .9 : 1;
+    const text = shot === 'title' ? '19' : vm.sign || String(vm.storey), arrow = inLoss && (!f.copy || f.t > 2.2) ? 'u' : vm.phase === 'travel' ? 'd' : '', key = text + arrow; if (key !== st.text) { st.text = key; lamps.image.data.set(bits(text, arrow)); lamps.needsUpdate = true; } led.uniforms.uOn.value = shot === 'title' ? .9 : 1;
     // button and panel
     const pu = panelM.uniforms; pu.uDown.value = st.press; pu.uLit.value = ring; v(pu.kK, cK.map((c) => Math.max(c, .035 * st.cd * lit)));
     // a slam: the lift jumps once and the light drops once. Not for anyone who asked for less

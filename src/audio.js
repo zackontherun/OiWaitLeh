@@ -2,6 +2,7 @@
 // Rules: feet and wheels move only when somebody moves. What you hear is always true, it just does not say who it is.
 import { SLOTS, pathAt } from '../shared/plan.js';
 import { createDead } from './audio/dead.js';
+import { askCopy, moreCopy, replyCopy, pleadCopy } from './story.js';
 import { loadSave } from './progression.js';
 
 const db = (x) => 10 ** (x / 20), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -29,8 +30,8 @@ export function createAudio(assets, opt = {}) {
 
   // ---- loading: decode once at 44.1 kHz, cut into small buffers ------------------------------------------------------------
   const Off = globalThis.OfflineAudioContext;
-  async function open(raw, table, kind, name) {
-    const whole = await (opt.ctx || new Off(1, 1, 44100)).decodeAudioData(raw), sr = whole.sampleRate, head = whole.getChannelData(0).subarray(0, sr >> 1), out = {};
+  async function open(raw, table, kind, name, rate = 44100) {
+    const whole = await (opt.ctx || new Off(1, 1, rate)).decodeAudioData(raw), sr = whole.sampleRate, head = whole.getChannelData(0).subarray(0, sr >> 1), out = {};
     let k = 0; for (let j = 0; j < head.length; j++) if (Math.abs(head[j]) > Math.abs(head[k])) k = j;
     const late = k / sr - 0.25;                                       // decoders disagree about mp3 padding: a click in the lead-in settles it
     for (const [id, [at, len]] of Object.entries(table)) {
@@ -43,11 +44,12 @@ export function createAudio(assets, opt = {}) {
     }
     return out;
   }
-  const load = async (table, packs) => { const [map, ...raw] = await Promise.all([table, ...packs.map((x) => x[0] + '.mp3')].map((f) => assets('audio/' + f))), out = {}; for (const [i, [id, kind, name]] of packs.entries()) Object.assign(out, await open(raw[i], map[id], kind, name)); return out; };
+  const load = async (table, packs) => { const [map, ...raw] = await Promise.all([table, ...packs.map((x) => x[0] + '.mp3')].map((f) => assets('audio/' + f))), out = {}; for (const [i, [id, kind, name]] of packs.entries()) Object.assign(out, await open(raw[i], map[id], kind, name, kind === 'talk' ? 24000 : 44100)); return out; };
   const ready = (async () => {
     const block = await load('map.json', [['one', 'one', ''], ['loop', 'loop', 'loop:'], ['ir', 'ir', 'ir:']]);
     const others = await load('dead.json', [['dead', 'one', 'd:'], ['face', 'one', 'f:'], ['low', 'loop', 'loop:']]).catch((e) => { console.warn('the dead are quiet: ' + e.message); return {}; });      // the lift works without them
     bank = { ...block, ...others }; if (ctx) build();
+    load('voice.json', [['voice', 'talk', 'v:']]).then((v) => Object.assign(bank, v)).catch((e) => console.warn('nobody is speaking: ' + e.message));      // last, and never waited for
   })().catch((e) => { console.warn('sound is off: ' + e.message); });
 
   // ---- the room -----------------------------------------------------------------------------------------------------------------
@@ -155,7 +157,7 @@ export function createAudio(assets, opt = {}) {
     if (e.type === 'ride_start' && ride === 1 && !e.stop && !e.retry) outside('goh', 0.75, 3);                          // the first thing you hear in this game
     const stop = vm.stop, aboard = (w) => vm.people.some((p) => p.id === w && p.phase === 'aboard');
     switch (e.type) {
-      case 'travel_start': motor = true; car('relay', -15, { p: .1 }); car('brake_off', -13, { at: 0.09 });
+      case 'travel_start': motor = true; if (ride > 1 && stop === 3) for (let i = 0, at = 1; i < 8; i++, at += .46 * .72 ** i) hit('d:nail', -13 - i * 1.4, { to: bus.near, p: -.2 + i * .06, rate: 1.55, at });      // marbles, on the roof of the lift car('relay', -15, { p: .1 }); car('brake_off', -13, { at: 0.09 });
         if (aboard('goh') && ((ride === 1 && stop === 1) || (wasRefused && (ride + stop) % 2))) below(4, -11, 1.9);      // it is with you in the car, and it is also coming from down there
         break;
       case 'door_opening': if (e.again) { car('relay', -16); car('stopend', -15); } else car('unlatch', -10); if (!e.again && stop < 6) { const b = BLOCK[floor(vm)]; if (b.gate) later(b.gate, () => out('gate', -22, { p: .7, f: 2600 })); if (stop === 4) later(2.1, () => out('firedoor', -20, { p: -.5, f: 1100 })); }
@@ -173,8 +175,23 @@ export function createAudio(assets, opt = {}) {
       case 'gesture': { const k = folk.get(e.id); if (!k) break; const o = { to: k.in }; if (e.gesture === 'grip') hit(e.who === 'nurul' ? 'bag' : e.who === 'rajan' ? 'scrape' : 'grip', e.who === 'goh' || e.who === 'sim' ? -14 : -29, o); if (e.gesture === 'make_room') hit(FEET[e.who].set, -23, o); if (e.gesture === 'hold_door') { hit('btn_down', -17, { to: bus.door, p: -.2, wet: [[bus.inDeck, .3]] }); hit('warm', -24, { to: bus.car, at: .5, wander: 0 }); } break; }
       case 'loss': hush = true; motor = false; cues = []; break;
       case 'ride_done': away = true; break;
+      case 'call': {                                                    // a tired speaker behind a steel grille, up and to the right
+        const line = (x) => hit('v:' + x, -5, { to: bus.near, p: .16, wander: 0, wet: [[bus.nearCar, .28]] });
+        if (e.state === 'ring') { car('relay', -12, { p: .16 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .1 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .42 }); }
+        if (e.state === 'ask') e.key === 'name' ? hit('v:' + askCopy(e).text, -2, { to: bus.near, p: -.8, wander: 0 }) : line(askCopy(e).text); if (e.state === 'more') { quieter(.05, 1.8); hit('v:' + moreCopy(e), -2, { to: bus.near, p: .8, wander: 0 }); } if (e.state === 'answer') { car('relay', -14, { p: .16 }); line(replyCopy(e)); if (!e.right) quieter(0.12, 1.6); } break;
+      }
+      case 'trick': if (e.state === 'home') { car('stopend', -9); quieter(.15, 3.2); } if (e.state === 'still') car('relay', -10); break;
+      case 'hush': {                                                    // everything stops. What is left is very close to your ear
+        const mine = () => hit(FEET[e.who] ? FEET[e.who].set : 'shoe', -10, { to: bus.near, p: .1, rate: .8 });
+        if (e.state === 'dark') { motor = false; glide(loops.motor.g, 0, 0.02); car('brake_on', -5); car('rope', -14, { at: .3 }); quieter(0.05, 60); }
+        if (e.state === 'cue') for (const [at, g] of [[0, -9], [.62, -7], [1.24, -4]]) hit('meet', g, { to: bus.near, at, rate: .7, f: 700 });      // somebody knocks, on the outside
+        if (e.state === 'call') hit('v:' + pleadCopy(e), -3, { to: bus.near, p: e.n % 2 ? .55 : -.55, wander: 0, wet: [[bus.nearCar, .18]] });
+        if (e.state === 'step') { mine(); hit('d:near', -12 + 2 * e.n, { to: bus.near, p: 0, len: .7 }); }
+        if (e.state === 'over') { quieter(1, 0); car('relay', -12); car('brake_off', -9, { at: .15 }); motor = true; } break;
+      }
     }
   }
+  const quieter = (to, sec) => { if (dead) dead.quieten(to, sec); };
   const tired = (vm) => 1 - 0.014 * Math.min(5, (vm.night || 1) - 1);
   // The motor has just cut out. For half a second there is nothing, and in it, on the other side of the doors, whoever is coming.
   function outside(who, from, count) { for (let i = 0; i < count; i++) later(from + i * WHEEL / 1.05, () => !hush && under(who === 'goh' ? 'knock' : 'pot', -7 - (i % 2) * 2.5, { p: 0.45 })); }

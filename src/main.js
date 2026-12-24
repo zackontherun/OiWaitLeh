@@ -57,6 +57,19 @@ function handle(e) {
   audio.event(e, ride.vm);
   if (e.type === 'teach') ui.teach(e.key, N.teachCopy[e.key]);
   if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: l.dur, at: () => scene.project(e.id) }); }
+  if (e.type === 'call') {                                         // the intercom: a question for the thumb, then whatever it thinks of the answer
+    if (e.state === 'ask') { const a = N.askCopy(e); ui.ask(a.text, a.how); }
+    if (e.state === 'answer') { ui.ask(null); if (e.key !== 'name' || e.right) ui.caption({ id: 'intercom', name: N.VOICE, text: N.replyCopy(e), place: 'in', dur: 2.4 }); else ui.caption({ id: 'hush', text: N.replyCopy(e), place: 'out', dur: 1.6 }); }
+    if (e.state === 'more') ui.caption({ id: 'hush', text: N.moreCopy(e), place: 'out', dur: 1.8 });
+  }
+  if (e.type === 'trick') ui.trick(e.state === 'over' ? null : N.trickCopy[e.state](e), plan.ride);
+  if (e.type === 'hush') {
+    if (e.state === 'cue') ui.ask((e.under ? N.underCopy : N.hushCopy).cue, '', true);
+    if (e.state === 'call') { ui.ask(null); ui.caption({ id: 'hush', text: N.pleadCopy(e), place: 'out', dur: 1.9 }); }
+    if (e.state === 'step') ui.ask((e.under ? N.underCopy : N.hushCopy).dark, '', true);
+    if (e.state === 'over') ui.ask(null);
+  }
+  if (e.type === 'loss') { ui.ask(null); ui.trick(null); }
   if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
   if (e.type === 'scare') recordScare(e);
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
@@ -68,8 +81,14 @@ function handle(e) {
   }
 }
 
+// The test robots only know about doors. With G.auto set, somebody sensible answers the intercom and keeps the light on for them.
+let robot = false;
+function thumbBetween() {
+  const vm = ride && ride.vm; if (!vm) return; const c = vm.call, ab = vm.people.filter((p) => p.phase === 'aboard').map((p) => p.who), want = !!(vm.hush && !vm.hush.under) || !!(c && c.state === 'ask' && (c.key === 'who' ? ab.includes(c.about) : c.key === 'count' ? ab.length === c.n : c.key !== 'name'));
+  if (want && !robot) { robot = true; ride.press(); } else if (!want && robot) { robot = false; ride.release(); }
+}
 function step(dt, draw = true) {
-  shotT += dt;
+  shotT += dt; if (TEST && window.G && window.G.auto) thumbBetween();
   if (ride && !paused && !scene.lost && shot !== 'evidence') { ride.tick(dt); for (const e of ride.drain()) handle(e); }
   const vm = shot === 'evidence' ? ride.evidence.vm : ride ? ride.vm : idle;
   const b = ui.button && ui.button(); if (b) Object.assign(vm.button, b);
@@ -90,11 +109,11 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   ui = createUI(root, H); ui.screen('loading', {});
   scene = await createScene({ canvas, assets, createPeople, createGhosts, reduced: !!set.reduced, soft: !!set.soft });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
-  document.addEventListener('visibilitychange', () => pause(document.hidden)); addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
+  const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   ui.screen('title', { copy: N.titleCopy, save });
   // Tests drive the clock by hand: ?test=1 exposes window.G and does not start requestAnimationFrame.
-  if (TEST) window.G = { step, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
+  if (TEST) window.G = { step, auto: 0, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
   if (TEST) { step(0); document.documentElement.dataset.ready = '1'; } else { last = performance.now(); requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; }
 })().catch((e) => { console.error(e); if (ui) ui.fatal(); else root.textContent = 'The lift is out of service on this phone.'; });

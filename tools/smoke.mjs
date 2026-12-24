@@ -5,7 +5,7 @@ for (const [night, policy, seed = 1, soft] of jobs) {
   const ph = await phone({ w: 375, h: 667, dpr: 1 }), p = await ph.open(`?test=1&seed=${seed}&ride=${night}`); await p.waitForSelector('html[data-ready="1"]', { timeout: 120000 });
   const r = await p.evaluate(async (policy, soft) => {
     const G = window.G, warn = [], w0 = console.warn; console.warn = (...a) => { warn.push(a.join(' ')); w0(...a); }; if (soft) G.H.onSettings({ soft: true });
-    G.H.onStart(); await new Promise((r) => setTimeout(r, 1200)); let down = false, t = 0, scares = {}, ghosts = {}, caps = [], stops = [], last = '';
+    (G.auto = 1, G.H.onStart()); await new Promise((r) => setTimeout(r, 1200)); let down = false, t = 0, scares = {}, ghosts = {}, caps = [], stops = [], last = '';
     const vmLoop = () => { const vm = G.vm; if (vm.scare) scares[vm.scare.kind] = 1; if (vm.ghost) ghosts[vm.ghost.kind] = Math.max(ghosts[vm.ghost.kind] || 0, vm.ghost.bend || vm.ghost.step || 0.01);
       const cap = [...document.querySelectorAll('.cap.on')].map((c) => c.textContent).join(' / '); if (cap && cap !== last) { caps.push(cap); } last = cap;
       if (vm.phase !== 'stop') { if (down) { G.H.onRelease(); down = false; } return; }

@@ -57,6 +57,12 @@ export const AGAIN = {
 // ---- they have seen who is standing next to you, and they stop ----
 export const BALK = { goh: ['Eh. That one is me.'], rajan: ['Who is that, inside?'], sim: ['No, no. You go first.'], nurul: ['I’ll take the stairs. It’s okay.'] };
 
+// ---- what it says through the doors when you have shut them in its face ----
+export const SHUT = {
+  goh: ['You did it again.', 'Same as last time, ah.', 'That one inside is not breathing. You check.'], rajan: ['Sir. That one is not me.', 'I was here first.', 'You always press so fast.'],
+  sim: ['Ask him which floor he stays.', 'I can hear you inside.', 'Never mind. I know the way down.'], nurul: ['I said wait. I said it very loud.', 'Look at her feet.', 'You saw me. I know you saw me.'],
+};
+
 // ---- just after the doors have closed on somebody with their own face. null is an answer too. ----
 export const AFTER = {
   goh: ['So late, still got people.', 'She never wave back.', null, 'I thought I left the light on.', null],

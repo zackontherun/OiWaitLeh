@@ -8,7 +8,8 @@ export async function serve(dir) { const s = http.createServer((q, r) => { const
 export async function phone({ w = 390, h = 844, dpr = 1, dir = path.join(root, process.env.DIST || 'dist'), mobile = true } = {}) {
   const s = await serve(dir), url = 'http://127.0.0.1:' + s.address().port + '/';
   const args = chromium.args.filter((a) => !/use-gl|angle|disable-gpu|single-process|zygote/.test(a)).concat(['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--proxy-server=direct://', '--autoplay-policy=no-user-gesture-required']);
-  const b = await puppeteer.launch({ args, executablePath: await chromium.executablePath(), headless: true, protocolTimeout: 240000 });
+  const own = process.env.CHROME_BIN;      // a browser already on this machine is often much faster
+  const b = await puppeteer.launch({ args: own ? ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--proxy-server=direct://', '--autoplay-policy=no-user-gesture-required'] : args, executablePath: own || await chromium.executablePath(), headless: true, protocolTimeout: 240000 });
   const errors = [];
   const open = async (query = '', vp = {}) => { const p = await b.newPage(); await p.setViewport({ width: vp.w || w, height: vp.h || h, deviceScaleFactor: vp.dpr || dpr, isMobile: vp.mobile ?? mobile, hasTouch: vp.mobile ?? mobile }); p.on('pageerror', (e) => errors.push('pageerror: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' || process.env.LOG) (m.type() === 'error' ? errors : { push: console.log }).push('console: ' + m.text()); }); await p.goto(url + query, { waitUntil: 'load' }); return p; };
   return { b, open, errors, url, close: async () => { await b.close(); s.close(); } };
