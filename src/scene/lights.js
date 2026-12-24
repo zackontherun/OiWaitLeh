@@ -25,6 +25,8 @@ export function createLights(root, scene) {
   const inside = new THREE.HemisphereLight(0xffffff, 0x000000, 1), outside = new THREE.HemisphereLight(0xffffff, 0x000000, 1); inside.position.set(0, .55, 1); outside.position.set(0, .45, 1); scene.add(inside, outside);
   const size = (n) => { for (const l of [T, K]) if (l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } }; size(1024);
   return { T, K, out, rim, S, R, W, glow, inside, outside, size,
+    // the one lamp that belongs to nobody: low, close and cold, under whoever has come
+    strike(a) { if (!a) { glow.position.set(0, .86, 2.7); glow.color.setRGB(1, .50, .20); return; } glow.position.set(a.x, a.y, a.z); if (a.warm) glow.color.setRGB(1, .50, .20); else glow.color.setRGB(.80, .95, 1); glow.intensity = a.k; },
     // k: the landing's lamps, cK: cabin colour, o: { open, moving, home (Level 1), glow, red }
     set(k, cK, o) {
       const vis = o.moving ? 0 : 1, kk = lum(cK), op = Math.min(1, o.open * 1.3), I = (l, a, w) => { l.intensity = lum(a) * w * vis; };

@@ -53,3 +53,5 @@ def eyes(who, pu, H, m):
 def cloth(H, m, base, hi=None, weave=.03, fold=1.0, seed=0):
     P, ao, cav = H['pos'][m], H['ao'][m], H['cav'][m]; c = np.tile(base, (len(P), 1)) * (1 + .045 * fbm(P + seed, 14) + weave * noise(P + seed, 420))[:, None]; shade(c, ao, cav, fold); return c
 def shade(c, ao, cav, fold=1.0): c *= (np.clip(ao, 0, 1) ** 1.05 * .74 + .26)[:, None]; c *= np.clip(1 - fold * np.clip(cav, -12, 12) * .020, .74, 1.18)[:, None]; return c
+import variants
+if variants.V: _s = variants.V['skin']; _w = variants.V['of']; SKIN[_w] = {**SKIN[_w], 'base': _s['base'], 'red': _s['warm'], 'dark': _s['deep'], 'lip': _s['lip'], 'brow': variants.V['brow']['col'], 'spots': variants.V['age']['spots']}

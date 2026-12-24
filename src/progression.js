@@ -10,7 +10,7 @@ const count = (x, max = 1e6) => (Number.isInteger(x) && x >= 0 ? Math.min(x, max
 const names = (x, ok) => (Array.isArray(x) ? [...new Set(x)].filter((n) => ok.includes(n)) : []);
 const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 export const ENDINGS = ['nobody', 'some', 'everyone', 'copy', 'pontianak', 'tall', 'alone', 'between'];
-export const SCARES = ['stare', 'fingers', 'scratch', 'follow', 'slam'];
+export const SCARES = ['stare', 'fingers', 'scratch', 'follow', 'slam', 'extra', 'ajar'];
 
 // { settings, unlocked: highest night open, nights: { n: { home: who came home on its best run, plays } }, lastNight: { who: 'home' | 'left' } from the last finished night,
 //   rides: nights finished, losses, total: endings reached of any kind, best: most neighbours home in one night, endings: kinds seen, home: residents who ever came home, scares: { kind: times }, scaresMet: kinds }

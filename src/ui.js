@@ -398,6 +398,7 @@ export function createUI(root, H) {
     layout(l) { if (l) L = l; place(); }, screen, tick, caption,
     // a question from the intercom, or an order in the dark. keep: no yes to fill the ring with
     trick(x, n) { if (name !== 'ride' || !x) { if (!x && card.classList.contains('on')) unname(); return; } cardT = -1; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.title); if (x.line) phrases(el('p', '', card), x.line); root.dataset.card = ''; card.classList.add('on'); live.textContent = `${x.title} ${x.line}`; },
+    silence: () => wipeCaptions(),
     ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
     teach(key, text) { if (name === 'ride') lesson.set(key ?? null, text); },
     fatal(message) { screen('fatal', { message }); },

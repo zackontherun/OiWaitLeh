@@ -47,7 +47,7 @@ export function createAudio(assets, opt = {}) {
   const load = async (table, packs) => { const [map, ...raw] = await Promise.all([table, ...packs.map((x) => x[0] + '.mp3')].map((f) => assets('audio/' + f))), out = {}; for (const [i, [id, kind, name]] of packs.entries()) Object.assign(out, await open(raw[i], map[id], kind, name, kind === 'talk' ? 24000 : 44100)); return out; };
   const ready = (async () => {
     const block = await load('map.json', [['one', 'one', ''], ['loop', 'loop', 'loop:'], ['ir', 'ir', 'ir:']]);
-    const others = await load('dead.json', [['dead', 'one', 'd:'], ['face', 'one', 'f:'], ['low', 'loop', 'loop:']]).catch((e) => { console.warn('the dead are quiet: ' + e.message); return {}; });      // the lift works without them
+    const others = await load('dead.json', [['dead', 'one', 'd:'], ['face', 'one', 'f:'], ['low', 'loop', 'loop:']]).then(async (o) => ({ ...o, ...await load('maul.json', [['maul', 'one', 'm:']]) })).catch((e) => { console.warn('the dead are quiet: ' + e.message); return {}; });      // the lift works without them
     bank = { ...block, ...others }; if (ctx) build();
     load('voice.json', [['voice', 'talk', 'v:']]).then((v) => Object.assign(bank, v)).catch((e) => console.warn('nobody is speaking: ' + e.message));      // last, and never waited for
   })().catch((e) => { console.warn('sound is off: ' + e.message); });
@@ -254,7 +254,7 @@ export function createAudio(assets, opt = {}) {
   function unlock() {
     if (ctx) return wake();
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* older phones */ }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);      // Safari wants a sound inside the touch
     wake(); if (bank) build();

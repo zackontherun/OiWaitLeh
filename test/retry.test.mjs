@@ -26,7 +26,7 @@ test('riding alone: the retry starts on the fourth storey, hair and all, with so
 });
 test('night 1: the first retry of the red wheel stop is the very same stop', () => {
   const p = play({ ride: 1, seed: 1 }, all), c = json(p.ride.checkpoint()), kinds = (from) => { const x = createRide({ ride: 1, seed: 1, from }).encounter; return [signature(x), x.scare]; };
-  assert.deepEqual(kinds(c), ['copy:goh~/corridor', 'follow']); const two = play({ ride: 1, seed: 1, from: c }, all); assert.deepEqual(kinds(json(two.ride.checkpoint())), ['copy:goh~/corridor.', 'follow'], 'then she is already standing there');
+  assert.deepEqual(kinds(c), ['copy:goh~/corridor', 'extra']); const two = play({ ride: 1, seed: 1, from: c }, all); assert.deepEqual(kinds(json(two.ride.checkpoint())), ['copy:goh~/corridor.', 'extra'], 'then she is already standing there');
   assert.equal(play({ ride: 1, seed: 1, from: c }, solve).saved, 4);
 });
 test('an identical checkpoint without a loss is not a retry', () => { const r = createRide({ ride: 5, seed: 3 }); assert.equal(r.checkpoint().tries, 0); });

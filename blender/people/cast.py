@@ -9,3 +9,5 @@ CAST = {
  'nurul': dict(height=1.60, macro=dict(male=0.0, age=28, race=dict(asian=.72, caucasian=.14, african=.14), muscle=.45, weight=.48, height=.45, prop=.6, cup=.45, firm=.6),
    detail={'measure/measure-shoulder-dist': -.25, 'measure/measure-hips-circ': -.35, 'eyes/~eye-height2': .12, 'eyes/~eye-scale': .15, 'mouth/mouth-angles': .30, 'cheek/~cheek-volume': .15, 'nose/nose-scale-horiz': -.15}),
 }
+import variants
+variants.patch(CAST, 'cast')

@@ -2,19 +2,20 @@
 // Before anything loud the building stops: `bed` is how much of it is left, 0..1. What the dead do goes round that, on its own way out.
 import { SLOTS } from '../../shared/plan.js';
 import { TUNING } from '../engine.js';
+import { RUSH } from '../ghosts/attack.js';
 
+const VOICE = { rajan: ['run_m', .96], sim: ['run_m', 1.04], goh: ['run_f', .95], nurul: ['run_f', 1.1] };
 const PHRASE = [0.75, 4.33, 7.31], HUSHED = [0.62, 3.44, 5.86];           // where a sob begins in d:weep and in d:near
-const FROM = TUNING.pontianak.from, KNOCKS = 0.14;                        // the copy's picture cuts here
+const FROM = TUNING.pontianak.from;
 const OWN = { goh: ['knock', 'knock'], sim: ['pot', 'pot'], rajan: ['shoe', 'carton'], nurul: ['run', 'ice'] };
-const MALE = { rajan: 1.05, sim: 0.95 }, FEMALE = { goh: 0.93, nurul: 1.08 };
 
 export function createDead(A) {
   const { db, clamp, ease, glide, hit, car, out, unison, later } = A;
-  let cry = null, creak = null, bed = 1, quiet = { to: 1, until: -1 }, bend = 0, dipping = 0, cabin = 0, still = 0, sob = 0, next = 0, home = 0, turn = 0, was = -1;
+  let cry = null, creak = null, bed = 1, quiet = { to: 1, until: -1 }, bend = 0, dipping = 0, cabin = 0, still = 0, sob = 0, next = 0, home = 0, turn = 0, was = -1, owed = 0, after = null;
   const bus = () => A.bus, now = () => A.now(), gentle = () => A.soft(), side = (vm) => (vm.scare && vm.scare.side) || 1;
   const near = (name, g, o = {}) => hit(name, g, { to: bus().near, wet: [[bus().nearCar, 0.3]], ...o });
-  // One of the loud ones. The softer setting never gets it: the same moment comes up slowly, low, ten decibels down.
-  function face(name, g = 0, o = {}) { if (gentle()) return hit('f:swell', g - 10, { to: bus().fright, wander: 0, rate: o.slow || 1.43 }); hit('f:' + name, g, { to: bus().fright, wander: 0, ...o }); }
+  // it comes. The building has been silent for a second already; this is the only thing louder than the door has ever been
+  const run = (who, at) => { if (gentle()) return hit('f:swell', -10, { to: bus().fright, at: Math.max(0, at - 1), wander: 0, rate: 1.43 }); const [n, rate] = VOICE[who] || ['run_her', 1]; hit('m:' + n, 8, { to: bus().fright, at, wander: 0, rate }); };
   const drop = (to, sec) => { quiet = { to, until: A.clock() + sec }; };
 
   // ---- her crying: loud, wet and far; then quiet, dry and beside you. Every time it is dark it stops
@@ -50,22 +51,29 @@ export function createDead(A) {
     if (c.kind === 'follow') {                                                                                                 // three floors, the same somebody, nearer; then half a second of nothing
       drop(0.5, D * 0.76); [0, 1, 2].forEach((n) => own(c.who, [-15, -8, -2][n] + soft / 2, { at: n * D / 3 + 0.03, gap: 0.13, f: [700, 1800, 5000][n], p: p * [1, 1, 0.7][n], wet: [[bus().nearCar, [0.7, 0.45, 0.25][n]]] })); later(D * 0.76, () => drop(0, D * 0.24 + 0.1));
     }
-    if (c.kind === 'slam') { drop(0, D + 0.25); if (c.who === 'pontianak') face('pont', 0, { from: 0.15, slow: 1.5 }); else face('slam', 2.5, { slow: 1.5, p: p * 0.25 }); }
+    if (c.kind === 'extra' || (c.kind === 'slam' && c.mode === 'inside')) [1.5, 2.9].forEach((at) => at < D - 1.6 && near('d:near', -21, { at, p: -p, from: HUSHED[at > 2 ? 1 : 0], len: .9 }));      // the same breath in both, so that it tells you nothing
+    if (c.kind === 'extra') { drop(0, D - .4); car('d:sag', -8 + soft); if (!gentle()) near('m:close', -9, { at: 0.12, p: -p }); }
+    if (c.kind === 'ajar') { drop(0.12, D); near('d:drag', -14 + soft, { at: .3, rate: .5, p: 0 }); near('d:near', -15 + soft, { at: 2.3, p: 0, from: HUSHED[2], len: 1.6 }); car('meet', -10 + soft, { at: D - .2 }); }
+    if (c.kind === 'slam') {
+      owed = 0;
+      drop(0, D + 0.4); if (c.mode === 'inside') { car('d:sag', -8); if (!gentle()) { near('m:close', -9, { at: 0.12, p: -p }); near('m:neck', -8, { at: c.at - 0.44 }); } run(c.who, c.at); }
+      else { if (!gentle()) hit('m:bang', 3, { to: bus().fright, wander: 0 }); run(c.who, c.at); }
+    }
   }
   function loss(vm) {
     hushCry(0.02); rest(); const c = vm.loss && vm.loss.cause; still = 1; was = -1;
-    if (c === 'pontianak') face('pont'); else if (c === 'tall') face('tallrun'); else if (c === 'alone' || c === 'between') face('above');
-    drop(c && c !== 'copy' ? 0 : 1, 2.4);
+    if (c && c !== 'copy') { if (!gentle()) near('m:close', -8, { at: 0.35, p: 0.4 }); if (!vm.loss.quiet) run(c === 'between' ? vm.loss.who : 'her', RUSH.ghost); }
+    drop(c && c !== 'copy' ? 0 : 1, TUNING.loss.lightAgain);
   }
   function lossFrame(vm) {
     const l = vm.loss || {}, t = l.t || 0, copy = !l.cause || l.cause === 'copy', x = (SLOTS[l.who] && SLOTS[l.who].x) || 0.4; if (was < 0) was = t; const at = (s) => was < s && t >= s;
     if (copy) {
       if (at(0.95) || at(2.2)) unison(l.who, x);
-      if (at(3.2)) { if (!gentle()) { unison(l.who, x, 7, bus().fright); unison(l.who, x, 7, bus().fright, KNOCKS - 0.01); } const m = MALE[l.who]; face(m ? 'two_m' : 'two_f', 0, { at: gentle() ? 0 : KNOCKS, rate: m || FEMALE[l.who] || 1 }); }
+      if (at(3.05)) { drop(0, 9); if (!gentle()) near('m:close', -7, { at: 0.45, p: -0.4 }); if (!l.quiet) run(l.who, RUSH.copy - 3.05); }
     } else {
-      if (at(2.4)) car('d:sag', -20, { from: 0.68, p: 0 });                                                                 // a little light comes back
-      if (at(2.75)) { if (l.cause === 'tall') near('d:joint', -11, { rate: 0.62, p: 0.1 }); else near(l.cause === 'alone' ? 'd:gasp' : 'd:near', l.cause === 'alone' ? -15 : -13, { from: l.cause === 'alone' ? 0 : HUSHED[0], p: 0.75, len: 1.5 }); }      // soft, so she is near
-      if (at(3.7) && l.cause === 'tall') near('d:joint', -14, { rate: 0.52, p: -0.2 });
+      if (at(TUNING.loss.lightAgain)) car('d:sag', -20, { from: 0.68, p: 0 });                                                                 // a little light comes back
+      if (at(TUNING.loss.lightAgain + 0.35)) { if (l.cause === 'tall') near('d:joint', -11, { rate: 0.62, p: 0.1 }); else near(l.cause === 'alone' ? 'd:gasp' : 'd:near', l.cause === 'alone' ? -15 : -13, { from: l.cause === 'alone' ? 0 : HUSHED[0], p: 0.75, len: 1.5 }); }      // soft, so she is near
+      if (at(TUNING.loss.lightAgain + 1.3) && l.cause === 'tall') near('d:joint', -14, { rate: 0.52, p: -0.2 });
     }
     was = t;
   }
@@ -83,7 +91,11 @@ export function createDead(A) {
       case 'scare': scare(e, vm); break;
       case 'loss': quiet = { to: 1, until: -1 }; loss(vm); break;
       case 'balk': near('d:gasp', -17, { to: bus().door, p: 0.05 }); break;
-      case 'travel_start': rest(); hushCry(0.05); home = 0; dipping = 0;
+      case 'refused': owed++; after = e.who; break;
+      case 'travel_start': rest();
+        // whoever you shut out does not go home. Under the floor, then beside the wall, then over your head: a little nearer each time, until the night it is spent
+        if (owed && after && vm.stop < 5) { const n = Math.min(4, owed + (vm.stop > 3 ? 1 : 0)); later(2.3, () => { if (vm.phase === 'travel' && !vm.scare && !vm.hush) for (let i = 0; i < n + 1; i++) own(after, -27 + 3.5 * n, { at: i * (.9 - .1 * n), gap: .14, f: 260 * 2 ** n, p: [0, 0, .7, -.6, 0][n], wet: [[bus().nearCar, .6]] }); }); }
+ hushCry(0.05); home = 0; dipping = 0;
         if (Math.abs(vm.phaseT - TUNING.scare.slam.rest) < 0.04 && vm.phaseT >= TUNING.scare.slam.rest) later(TUNING.scare.slam.at - 0.55 - vm.phaseT, () => drop(0, 0.7)); break;      // a lift that waits this long is about to be hit
       case 'level1': case 'ride_start': rest(); hushCry(0.05); home = 0; quiet = { to: 1, until: -1 }; break;
     }
@@ -101,6 +113,6 @@ export function createDead(A) {
     const want = Math.min(A.clock() < quiet.until ? quiet.to : 1, vm.phase === 'stop' ? still : 1, taken ? 0 : 1); if (Math.abs(want - bed) > 0.004 || want !== bed) { glide(bus().bed.gain, want < 0.01 ? 0 : want, want < bed ? 0.03 : 0.45); bed = want; }
     return bed;
   }
-  function reset() { hushCry(0.05); rest(); quiet = { to: 1, until: -1 }; dipping = 0; home = 0; was = -1; next = 0; cabin = 0; }
+  function reset() { hushCry(0.05); rest(); quiet = { to: 1, until: -1 }; dipping = 0; home = 0; was = -1; next = 0; cabin = 0; owed = 0; after = null; }
   return { event, frame, reset, quieten: drop, get bed() { return bed; } };
 }

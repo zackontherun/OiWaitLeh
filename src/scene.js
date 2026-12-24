@@ -7,6 +7,7 @@ import { createPost } from './scene/post.js';
 import { plan, GAP } from './scene/layout.js';
 import { createLights } from './scene/lights.js';
 import { createBlobs } from './scene/blobs.js';
+import { createAttack } from './ghosts/attack.js';
 import { createGovernor } from './scene/quality.js';
 
 const FR = { land: [.112, -.252, .126], cab: [.34, -.44, .46], title: [.34, -.52, .50], level1: [.20, -.29, .24], front: [.40, -.50, .50] };
@@ -72,10 +73,11 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   const root = new THREE.Group(); pplS.add(root); const lights = createLights(root, pplS), blobs = createBlobs(); pplS.add(blobs.mesh);
   const people = createPeople({ THREE, assets, parent: root }); if (people.ready) await people.ready;
   const ghosts = createGhosts ? { ...NONE, ...await createGhosts({ THREE, assets, people }) } : NONE; if (ghosts.group) root.add(ghosts.group);
+  const attack = createAttack({ THREE, people }); let A = attack.out;
 
   // ---- camera: an off-axis frustum in CSS pixels, so the lens can slide and zoom without tilting
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true; const view = { s: 133, get f() { return this.s * this.z; }, cx: 195, cy: 400, x: 0, y: 1.42, z: 6 }; let L = plan(390, 844, {}), dpr = 1, resized = false, level = { k: 1, shadow: 1024, refl: true };
-  function aim() { const n = .3, v = view; cam.position.set(v.x, v.y, v.z); cam.projectionMatrix.makePerspective(-v.cx / v.f * n, (L.W - v.cx) / v.f * n, v.cy / v.f * n, -(L.H - v.cy) / v.f * n, n, 60); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
+  function aim() { const n = A.on ? .06 : .3, v = view; cam.position.set(v.x, v.y, v.z); cam.rotation.z = A.roll; cam.projectionMatrix.makePerspective(-v.cx / v.f * n, (L.W - v.cx) / v.f * n, v.cy / v.f * n, -(L.H - v.cy) / v.f * n, n, 60); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(); }
   cam.updateProjectionMatrix = () => {};
   const toPx = (p) => { const d = view.z - p.z; return { x: view.cx + (p.x - view.x) / d * view.f, y: view.cy - (p.y - view.y) / d * view.f }; };
   const tmp = new THREE.Vector3(), headAt = (id, out) => { const h = people.headOf(id); if (!h) return null; return h.isObject3D ? h.getWorldPosition(out) : out.copy(h); }, itemAt = (id, out) => { const h = people.itemOf && people.itemOf(id); if (!h) return null; return h.isObject3D ? h.getWorldPosition(out) : h.isVector3 ? out.copy(h) : null; };
@@ -96,7 +98,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   const v = (o, a, k = 1) => o.value.set(a[0] * k, a[1] * k, a[2] * k);
 
   // ---- what the lights of the cabin do when something has got in. t seconds since the loss
-  const OUT_COPY = 3.05, OUT_GHOST = .03, BACK = 2.4;
+  const OUT_COPY = 3.05, OUT_GHOST = .03, BACK = 3.2;
   function fall(vm, shot, shotT) {
     if (vm.phase !== 'loss' || shot === 'evidence') return { on: false, t: 0, sag: 0, black: 0 };
     const l = vm.loss || {}, t = Math.max(Number.isFinite(l.t) ? l.t : vm.phaseT || 0, shotT > 50 ? 99 : 0), copy = !l.cause || l.cause === 'copy', slow = hush.soft || hush.reduced;
@@ -120,14 +122,14 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
 
   function render(vm, dt, { shot = 'ride', shotT = 0, focus = null } = {}) {
     if (lost) return; if (!(dt >= 0)) dt = 0; if (resized) buffers(); st.t += dt; const t = st.t, still = hush.reduced; U.uTime.value = t % 1000; const first = st.shot === ''; if (st.shot !== shot) { st.shot = shot; st.cut = 0; }
-    st.cut += dt; const open = clamp(vm.door.open), f = fall(vm, shot, shotT), inLoss = f.on, lit = 1 - f.black;
+    st.cut += dt; A = shot === 'ride' || shot === 'loss' ? attack.update(vm, dt, { still, soft: hush.soft, view: { z: view.z, x: (L.W / 2 - view.cx) / view.f, y: (view.cy - L.H * .40) / view.f } }) : attack.update({ people: [] }, dt); const open = Math.max(clamp(vm.door.open), A.gap), f = fall(vm, shot, shotT), inLoss = f.on, lit = (1 - f.black) * (1 - A.black);
     const lvl1 = vm.storey === 1 && vm.phase !== 'loss' || shot === 'level1' || shot === 'epilogue', moving = (vm.phase === 'travel' || (inLoss && open <= 0)) && shot !== 'evidence', play = shot === 'ride' || inLoss;
     // which landing is behind the doors
     if (!moving || open > 0) pictures(lvl1 ? 1 : LOOK[vm.storey] ? vm.storey : st.storey || 19);
     mLand.visible = !lvl1 && !moving; for (const n of STO) if (props[n]) props[n].visible = mLand.visible && n === st.storey; mLvl.visible = lvl1 && !moving; mShaft.visible = moving;
     // cabin light: breathes a little under way, sags and goes cold when the wrong one is in, sags green when she is above it, fails altogether on the later nights
     const omen = clamp(vm.omen || 0), breathe = still ? 1 : 1 + (moving ? .035 : .012) * Math.sin(t * 1.9) * Math.sin(t * .71) - omen * .10 * (.5 + .5 * Math.sin(t * 2.3)); st.k = first ? 1 : follow(st.k, (vm.dark ? .80 : 1) * mix(1, .30, f.sag) * mix(1, .46, omen), 6, dt); st.cold = follow(st.cold, inLoss ? f.sag : 0, 5, dt); st.cd = first ? vm.cabinDark || 0 : follow(st.cd, vm.cabinDark || 0, 14, dt);
-    const kK = st.k * breathe * (1 - .985 * st.cd) * lit, cK = [mix(1, .72, st.cold) * mix(1, .80, omen) * kK, mix(1, .92, st.cold) * kK, mix(1, 1.06, st.cold) * mix(1, .66, omen) * kK];
+    const kK = st.k * breathe * (1 - .985 * st.cd) * lit * A.lights, cK = [mix(1, .72, st.cold) * mix(1, .80, omen) * kK, mix(1, .92, st.cold) * kK, mix(1, 1.06, st.cold) * mix(1, .66, omen) * kK];
     const deep = lvl1 ? 0 : (19 - st.storey) / 18, sick = play ? clamp(((vm.night || 1) - 1) * .10 + (vm.unease || 0) * .5 + deep * .20 + omen * .22, 0, .9) : 0; st.sick = first ? sick : follow(st.sick, sick, 1.2, dt);
     const title = shot === 'title' ? 1 : 0; st.title = first ? title : title ? 1 : follow(st.title, 0, still ? 20 : 3.4, dt); if (st.title < .004) st.title = 0;
     // shaft
@@ -150,7 +152,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     // button and panel
     const pu = panelM.uniforms; pu.uDown.value = st.press; pu.uLit.value = ring; v(pu.kK, cK.map((c) => Math.max(c, .035 * st.cd * lit)));
     // a slam: the lift jumps once and the light drops once. Not for anyone who asked for less
-    const slam = !!vm.scare && vm.scare.kind === 'slam'; if (slam && !st.wasSlam && !still && !hush.soft) st.slam = 0; st.wasSlam = slam; st.slam += dt; const hit = Math.exp(-st.slam * 7.5), drop_ = 1 - .80 * clamp(1.25 - st.slam / .34);
+    const slam = !!vm.scare && vm.scare.kind === 'slam' && vm.scare.mode !== 'inside'; if (slam && !st.wasSlam && !still && !hush.soft) st.slam = 0; st.wasSlam = slam; st.slam += dt; const hit = Math.exp(-st.slam * 7.5), drop_ = 1 - .80 * clamp(1.25 - st.slam / .34);
     // lens
     const wantPanel = shot === 'title' || shot === 'epilogue' || shot === 'evidence' ? 1 : 0; st.panel = first ? wantPanel : follow(st.panel, wantPanel, still ? 30 : 4.2, dt); let s = title ? L.title.s : L.s, cy = title ? L.title.cy : L.cy, cx = L.cx, z = title ? 6 : L.D, x = 0, y = 1.42, fade = 1;
     if (inLoss && !still) s *= 1 + .10 * ease(f.t / 5);
@@ -164,13 +166,13 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     if (st.end) { const e = shotT - 3.3, g = Math.max(L.H / 2 / .485, Math.min(L.W / 2 / .245, L.H / 2 / .35)) * (still ? 1 : 1 + .05 * ease(e / 9)); z = 6; s = g / 6; cx = L.W / 2 + g * .025; cy = L.H * .50; fade = ease(e / .7); }
     if (!still && shot !== 'evidence') { const j = moving ? 1 : .25; cx += (Math.sin(t * 7.3) * .35 + Math.sin(t * 2.1) * .5) * j; cy += (Math.sin(t * 9.1) * .35 + Math.sin(t * 1.3 + 1) * .7) * j; }
     Object.assign(view, first || shot === 'evidence' || shot === 'epilogue' ? { s, cx, cy, x, y, z } : { s: follow(view.s, s, 5, dt), cx: follow(view.cx, cx, 7, dt), cy: follow(view.cy, cy, 4.2, dt), x, y, z: follow(view.z, z, 5, dt) });
-    const jolt = st.slam < .7 ? hit * L.W * .022 : 0, cx0 = view.cx, cy0 = view.cy; view.cx += jolt * Math.sin(st.slam * 74); view.cy += jolt * .8 * Math.cos(st.slam * 91); aim();
+    const jolt = st.slam < .7 ? hit * L.W * .022 : 0, cx0 = view.cx, cy0 = view.cy; view.cx += jolt * Math.sin(st.slam * 74); view.cy += jolt * .8 * Math.cos(st.slam * 91); const s0 = view.s; view.s *= A.zoom; aim(); view.s = s0;
 
     // people, ghosts, and the lamps that light them
-    const here = vm.people.some((p) => p.phase !== 'gone') && shot !== 'title' && !st.end && f.black < .99; lend(vm, f); people.update(vm, dt, { shot, shotT, focus, reduced: still, soft: hush.soft }); giveBack();
+    const here = A.on || (vm.people.some((p) => p.phase !== 'gone') && shot !== 'title' && !st.end && f.black < .99); lend(vm, f); people.update(vm, dt, { shot, shotT, focus, reduced: still, soft: hush.soft }); giveBack();
     ghosts.update(vm, dt, { shot, shotT, reduced: still, soft: hush.soft, camera: cam, view, light: k, cabin: cK, open, home: lvl1, black: f.black, glow: st.lit * st.cd * lit }); const spook = ghosts.group && shot !== 'title' && !st.end && shot !== 'epilogue' && (ghosts.group.children.length ? shown(ghosts.group) : false), crowd = here || spook, done = f.on && !still && !hush.soft && f.black > .98 && f.t > (f.copy ? 4.37 : 1.64), close = shown(ghosts.overlay) && !st.end && !done;   // once the face is gone: black, and only the number going up
     people.group.visible = here; if (here) { shadows(vm); blobs.update(vm, people, headAt, itemAt); } else { U.uCount.value = 0; blobs.mesh.visible = false; }
-    if (crowd) lights.set(k, cK, { open, moving, home: lvl1, glow: st.lit * (.16 + 1.5 * st.cd) * lit, red: st.cd + omen * .5 });
+    if (crowd) lights.set(k, cK, { open, moving, home: lvl1, glow: st.lit * (.16 + 1.5 * st.cd) * lit, red: st.cd + omen * .5 }); if (crowd) lights.strike(A.lamp);
 
     // ---- draw
     R.info.reset(); const mayReflect = flags.refl && level.refl && flags.warm && !st.end && crowd, doorRefl = mayReflect && open < .02 && st.title < .5 && lit > .1, floorRefl = mayReflect && open > .05 && !moving;
@@ -179,7 +181,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     R.setRenderTarget(post.main); R.clear();
     if (st.end) { front.uniforms.uOpen.value = 1 - ease((shotT - 3.3 - 2.0) / 2.6); R.render(endS, cam); }
     else { R.render(setS, cam); if (crowd) { R.render(pplS, cam); flags.warm = true; } R.render(overS, cam); }
-    if (st.panel < .985 && !st.end) { const h = L.H - L.panelTop + 30, off = st.panel * h, cyp = L.H - L.button.y - off + (view.cy - cy0) * -.6; panelQ.scale.setScalar(L.U); panelQ.position.set(L.cx + (view.cx - L.cx) * 1.2, cyp - .08 * L.U, 0); under.scale.set(Math.min(L.W, L.U * .99), h, 1); under.position.set(L.W / 2, h / 2 - off - 46, 0); shadeQ.scale.set(L.W, 84, 1); shadeQ.position.set(L.W / 2, L.H - L.panelTop - off + 41, 0); hudC.right = L.W; hudC.top = L.H; hudC.updateProjectionMatrix(); R.clearDepth(); R.render(hudS, hudC); }
+    if (st.panel < .985 && !st.end && !A.run) { const h = L.H - L.panelTop + 30, off = st.panel * h, cyp = L.H - L.button.y - off + (view.cy - cy0) * -.6; panelQ.scale.setScalar(L.U); panelQ.position.set(L.cx + (view.cx - L.cx) * 1.2, cyp - .08 * L.U, 0); under.scale.set(Math.min(L.W, L.U * .99), h, 1); under.position.set(L.W / 2, h / 2 - off - 46, 0); shadeQ.scale.set(L.W, 84, 1); shadeQ.position.set(L.W / 2, L.H - L.panelTop - off + 41, 0); hudC.right = L.W; hudC.top = L.H; hudC.updateProjectionMatrix(); R.clearDepth(); R.render(hudS, hudC); }
     if (close) { R.clearDepth(); R.render(ghosts.overlay, ghosts.overlayCamera); }
     view.cx = cx0; view.cy = cy0;
     const pg = post.u; pg.uTime.value = still ? 0 : t % 100; pg.uCold.value = st.cold * .8 * lit; pg.uSick.value = st.sick * lit; pg.uFade.value = fade; pg.uVig.value = mix(.66, .80, st.cold) * (close ? .7 : 1); pg.uExp.value = mix(1.25, 1.55, st.title) * (1 - .10 * st.sick) * (st.slam < .43 ? drop_ : 1); post.render(); info = { calls: R.info.render.calls, tris: R.info.render.triangles, quality: governor.level, w: post.main.width, h: post.main.height };
@@ -188,7 +190,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   let info = {};
   for (const k in P) R.initTexture(P[k]); aim(); for (const s of [setS, pplS, overS, hudS, endS]) R.compile(s, cam); if (ghosts.overlay && ghosts.overlayCamera) R.compile(ghosts.overlay, ghosts.overlayCamera);   // no hitches later: everything is on the card before the title shows
   return {
-    get lost() { return lost; },
+    get lost() { return lost; }, get hurt() { return !!A.run; },
     resize(w, h, d = 1, safe = {}) { dpr = d; L = plan(w, h, safe); st.shot = ''; governor.reset(); resized = true; const c = ghosts.overlayCamera; if (c) { c.left = -w / h / 2; c.right = w / h / 2; c.top = .5; c.bottom = -.5; c.updateProjectionMatrix(); } },
     // title: f = pixels per unit tangent, eye = horizon, gap = where the light stands between the two leaves. strip = the calm floor above the panel, for the words
     render, layout: () => ({ button: { ...L.button }, panelTop: L.panelTop, headTop: L.headTop, strip: { x: 0, y: L.panelTop - L.strip, w: L.W, h: L.strip }, world: { x: 0, y: 0, w: L.W, h: L.panelTop }, title: { x: 0, y: L.safe.top, w: L.W, h: L.title.cy - L.title.f * TOPT - L.safe.top, f: L.title.f, eye: L.title.cy, gap: { x0: L.cx - GAP / 5.975 * L.title.f, x1: L.cx + GAP / 5.975 * L.title.f } } }),

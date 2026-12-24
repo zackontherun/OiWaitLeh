@@ -26,9 +26,11 @@ def wob(r, P, a): P = np.array(P, float); return P + r.normal(0, a, P.shape)
 
 AGE = dict(goh=dict(nl=.75, mar=.75, fore=.75, crow=1.0, glab=.45, bag=.55, neck=1.0, fine=.9, lipv=.8, pores=.7, spots=.9, vein=.5), rajan=dict(nl=.8, mar=.5, fore=.9, crow=.8, glab=.9, bag=.9, neck=.7, fine=.55, lipv=.55, pores=1.1, spots=.25, vein=.6),
            sim=dict(nl=1.0, mar=1.0, fore=1.15, crow=1.25, glab=.9, bag=1.1, neck=1.3, fine=1.25, lipv=1.0, pores=.8, spots=1.2, vein=1.1), nurul=dict(nl=.22, mar=.15, fore=.10, crow=.18, glab=.12, bag=.55, neck=.35, fine=.22, lipv=.6, pores=.6, spots=.12, vein=.6))
+import variants
+variants.patch(AGE, 'age')
 def folds(who):
     """returns (deep, fine) : metres of relief on the unrolled head, valleys negative"""
-    A = AGE[who]; r = np.random.default_rng({'goh': 1, 'rajan': 2, 'sim': 3, 'nurul': 4}[who]); D, M, F = Sheet(), Sheet(), Sheet()
+    A = AGE[who]; r = np.random.default_rng(variants.get('seed', {'goh': 1, 'rajan': 2, 'sim': 3, 'nurul': 4}[who])); D, M, F = Sheet(), Sheet(), Sheet()
     for s in (-1, 1):
         k = lambda P, j=.004: spline([(s * a, b) for a, b in wob(r, P, j)])
         asy = 1 + s * r.uniform(-.18, .18)
@@ -76,6 +78,7 @@ def veins(who, seed=0):
         for q in range(3): grow((s * r.uniform(.05, .3), 7.6), np.pi / 2 + r.normal(0, .4), .35, 7, .6)
     return blur(np.asarray(S.im), 3.0) * A['vein']
 BROW = dict(goh=(190, .0, rgb(70, 62, 60), .85, .028), rajan=(300, .25, rgb(24, 20, 20), .95, .040), sim=(150, .1, rgb(158, 152, 146), .8, .036), nurul=(300, .0, rgb(34, 27, 26), .95, .025))
+if variants.V: _b = variants.V['brow']; BROW[variants.V['of']] = (_b['n'], .1, _b['col'], .9, _b['wide'])
 def hairs(who):
     """brows, stubble, down: (ink, height)"""
     r = np.random.default_rng(31); n, join, _, dark, wide = BROW[who]; S = Sheet(); under = Sheet()
@@ -86,7 +89,7 @@ def hairs(who):
             q = np.array([p, p + L * .5 * np.array([np.cos(a), np.sin(a)]), p + L * np.array([np.cos(a - .28 + c), np.sin(a - .28 + c)])]); q[:, 0] *= s; S.line(spline(q, 8), r.uniform(2, 4), r.uniform(.35, .9) * dark, (.05, .75))
             if i % 2 == 0: under.line(spline(q, 4), 30, .20 * dark, (.3, .3))
     if who in ('rajan', 'sim'):
-        for i in range(5200 if who == 'rajan' else 2400):
+        for i in range(int((5200 if who == 'rajan' else 2400) * variants.get('stubble', 1))):
             t = r.uniform(-.95, .95); y = r.uniform(6.05, 6.98); jaw = 6.17 + .42 * abs(t) ** 1.5; top = 6.60 + .55 * max(0, abs(t) - .22) - .10 * bump(abs(t) - .30, .06); inside = smooth01((y - jaw + .10) / .12) * smooth01((top - y) / .10); mo = bump(t, .20) * bump(y - 6.76, .045); lips = bump(t, .20) * bump(y - 6.62, .060); d = max(inside, mo) * (1 - lips)
             if r.random() > d: continue
             a = -np.pi / 2 + .5 * np.sign(t) * abs(t) + r.normal(0, .35); L = r.uniform(.008, .020); S.line([(t, y), (t + L * np.cos(a), y + L * np.sin(a))], 3, r.uniform(.35, .8) * (.75 if who == 'rajan' else .55), (.01, .6))
@@ -95,6 +98,7 @@ SKIN = dict(goh=dict(base=rgb(196, 180, 162), warm=rgb(178, 136, 120), cold=rgb(
             rajan=dict(base=rgb(134, 107, 90), warm=rgb(120, 80, 68), cold=rgb(74, 66, 70), deep=rgb(48, 30, 26), lip=rgb(98, 66, 62), white=rgb(150, 118, 96)),
             sim=dict(base=rgb(186, 158, 136), warm=rgb(164, 116, 98), cold=rgb(110, 100, 102), deep=rgb(84, 56, 46), lip=rgb(140, 100, 90), white=rgb(200, 172, 146)),
             nurul=dict(base=rgb(192, 167, 148), warm=rgb(172, 124, 112), cold=rgb(112, 104, 114), deep=rgb(86, 56, 50), lip=rgb(146, 92, 90), white=rgb(200, 172, 150)))
+variants.patch(SKIN, 'skin')
 def relief(who): f, deep, mid, lipg = folds(who); ink, under = hairs(who); h = f + pores(who); h += ink * .00012; return dict(h=h, deep=deep, mid=mid, lip=lipg, ink=ink, under=under, vein=veins(who))
 def colour(who, C, th, y, P, ao, cav, under_chin, lipmask, liddist, earmask):
     """albedo, roughness and the mask that greys a face when it stops pretending"""

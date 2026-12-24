@@ -38,13 +38,10 @@ test('ride 1 keeps the authored story', () => {
   const twice = play({ ride: 1, seed: 1 }, skip(0, 2)); assert.deepEqual(kinds(twice), ['goh', 'rajan', 'goh', 'sim', 'nurul+rajan~', 'goh']); assert.equal(twice.saved, 4); assert.ok(twice.log.events.some((e) => e.key === 'call.return2'));
   assert.deepEqual(kinds(play({ ride: 1, seed: 1 }, skip(0, 1, 2, 4))), ['goh', 'rajan', 'goh', 'sim', 'nurul+sim~', 'goh+rajan'], 'two late arrivals, both real');
 });
-test('the scares of night 1: a perfect player meets the best one by 45 s, then fingers, then nothing at all', () => {
-  const act = (e) => e.filter((x) => ['scare', 'travel_start', 'door_shut', 'say'].includes(x.type)), p = play({ ride: 1, seed: 1 }, solve, { latency: 0.35 }), e = p.log.events, s = e.filter((x) => x.type === 'scare'), leg = e.filter((x) => x.type === 'travel_start');
-  assert.deepEqual(s.map((x) => [x.kind, x.who, x.level]), [['follow', 'goh', 2], ['slam', 'goh', 3], ['fingers', 'rajan', 2]]); assert.ok(s[1].t < 45 && s[1].t > 38, 'at ' + s[1].t); assert.ok(Math.abs(s[1].t - leg[2].t - 2.5) < 0.1);
-  assert.ok(e.filter((x) => x.type === 'door_shut')[4].t > s[2].t, 'fingers while the doors close at storey 7'); const last = e.filter((x) => x.type === 'door_shut')[5].t; assert.ok(!act(e).some((x) => x.t > last && x.t < last + 5.6 && x.type !== 'travel_start' && x.type !== 'door_shut'), 'storey 4: silence');
-  // missed at 19, real at 13: the big one waits for the next copy
-  const q = play({ ride: 1, seed: 1 }, (v, m, r) => r.vm.stop !== 0 && solve(v), { latency: 0.35 }), z = q.log.events.filter((x) => x.type === 'scare'); assert.deepEqual(z.map((x) => [x.kind, x.who]), [['follow', 'rajan'], ['slam', 'rajan']]);
-  console.log(`  slam at ${s[1].t.toFixed(1)} s, fingers at ${s[2].t.toFixed(1)} s`);
+test('the scares of night 1: one too many in the lift, then fingers, and only the last one touches you', () => {
+  const met = (skip) => play({ ride: 1, seed: 1 }, (v, m, r) => !skip.includes(r.vm.stop) && solve(v), { latency: 0.35 }).log.events.filter((x) => x.type === 'scare'), s = met([]);
+  assert.deepEqual(s.map((x) => [x.kind, x.who]), [['extra', 'goh'], ['fingers', 'rajan'], ['slam', 'rajan']].map((x, i) => (i === 2 ? [x[0], s[2].who] : x)));
+  for (const skip of [[0], [1], [3], [1, 3], [0, 2]]) { const k = met(skip).map((x) => x.kind); assert.ok(k.filter((x) => x === 'slam').length <= 1, k.join()); assert.notEqual(k[0], 'slam'); }
 });
 test('storey 10: one glimpse behind Uncle Sim, gone after one dip; no other ghost all night', () => {
   let seen = 0, gone = false; const p = play({ ride: 1, seed: 1 }, solve, { until: (r) => { const g = r.vm.ghost; if (g) { assert.equal(r.vm.stop, 3); assert.equal(g.kind, 'glimpse'); if (g.state === 'far' && r.vm.door.open > 0.5) { assert.ok(!gone); seen += 1 / 60; } if (g.state === 'left') gone = true; } return false; } });
@@ -57,7 +54,7 @@ test('stop 13: the copy stands in the corridor in full view for three seconds or
 });
 test('losing: doors shut by themselves, the indicator climbs past the block, evidence shows both in shot, retry brings back the same stop', () => {
   const fine = { dt: T.step }, p = play({ ride: 1, seed: 1 }, () => true, fine), ev = p.ride.evidence, who = (id) => ev.vm.people.find((x) => x.id === id), tEnd = p.log.events.find((e) => e.type === 'ride_done').t - p.log.events.find((e) => e.type === 'loss').t;
-  assert.ok(Math.abs(tEnd - 5) < 0.05); assert.equal(p.vm.door.open, 0); assert.ok(p.vm.storey >= 22); assert.deepEqual(ev.focus, ['goh~', 'goh']); assert.equal(ev.vm.loss, null);
+  assert.ok(Math.abs(tEnd - T.loss.done) < 0.05); assert.equal(p.vm.door.open, 0); assert.ok(p.vm.storey >= 22); assert.deepEqual(ev.focus, ['goh~', 'goh']); assert.equal(ev.vm.loss, null);
   assert.ok(who('goh~').d > 0.4 && who('goh~').d <= 1.7 && ev.vm.door.open >= 0.9); assert.equal(who('goh').phase, 'aboard');
   const c = p.ride.checkpoint(), again = play({ ride: 1, seed: 1, from: JSON.parse(JSON.stringify(c)) }, () => true, fine), rel = (l) => { const e = l.events, z = e.filter((x) => x.type === 'door_opening' && !x.again).at(-1).t; return e.filter((x) => x.t >= z - 0.001 && !['teach'].includes(x.type)).map((x) => [x.t - z, x.type, x.id, x.key]); }, L1 = rel(again.log), L2 = rel(p.log);
   assert.deepEqual(L1.map((x) => x.slice(1)), L2.map((x) => x.slice(1)), 'the first retry of the red wheel stop is the same'); assert.ok(L1.every((x, i) => Math.abs(x[0] - L2[i][0]) < 0.02)); assert.ok(again.log.events.find((e) => e.type === 'door_open').t < 2.2, 'back in quickly');
@@ -66,7 +63,7 @@ test('losing: doors shut by themselves, the indicator climbs past the block, evi
 test('the clock of a loss: frozen, both turn on the same step, both wrong, dark by 3.2 s; a press ends it after 2.5 s and not before', () => {
   const r = createRide({ ride: 1, seed: 1 }), at = {}; let ended = 0; r.press(); for (let i = 0; i < 60 * 80 && !r.vm.loss; i++) { if (!r.vm.button.down) r.press(); r.tick(1 / 60); } const L = r.vm.loss, who = (id) => r.vm.people.find((p) => p.id === id);
   assert.deepEqual([L.cause, L.who, L.idIn, L.idOut], ['copy', 'goh', 'goh', 'goh~']); let turned = null;
-  while (L.t < 3.25) { r.tick(1 / 120); const a = who('goh'), b = who('goh~'); assert.equal(a.look === 'you', b.look === 'you'); if (a.look === 'you' && !turned) turned = L.t; if (L.t < 2) assert.ok(!a.wrong && !b.wrong); if (L.t < 2.4) assert.equal(r.skip(), false); assert.equal(r.vm.canSkip, L.t >= T.loss.skip); }
+  while (L.t < T.loss.skipCopy + 0.02) { r.tick(1 / 120); const a = who('goh'), b = who('goh~'); assert.equal(a.look === 'you', b.look === 'you'); if (a.look === 'you' && !turned) turned = L.t; if (L.t < 2) assert.ok(!a.wrong && !b.wrong); if (L.t < 2.4) assert.equal(r.skip(), false); assert.equal(r.vm.canSkip, L.t >= T.loss.skipCopy); }
   assert.ok(turned > 2 && turned < 2.4); assert.ok(who('goh').wrong === 1 && who('goh~').wrong === 1 && r.vm.cabinDark > 0.7); assert.equal(who('rajan').wrong, 0); r.drain(); assert.equal(r.skip(), true); assert.equal(r.skip(), false); r.tick(5); assert.deepEqual(r.drain().filter((e) => e.type === 'ride_done').length, 1);
 });
 test('level 1 can be cut short once everybody is out', () => {

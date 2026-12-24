@@ -130,19 +130,19 @@ function sides(a, b) { if (a.path === b.path) a.lane = a.path === 'corridor' ? -
 // ---- the first night, written by hand -----------------------------------------------------------------------------------
 function first(s, T) {
   const has = (w) => s.aboard.includes(w), left = away(s).filter((w) => s.truth[w].missed).sort((a, b) => s.truth[b].missed - s.truth[a].missed), again = s.tries;
-  const seeAll = T.door.graceRead, big = !s.scare.big;                                        // the best scare belongs to the first copy she shuts out, whenever that is
+  const seeAll = T.door.graceRead, spent = s.scare.slams > 0;                                  // the first refusal shows you one too many in the lift and does nothing. The last one begins the same way
   switch (s.stop) {
     case 0: return { kind: 'new', cast: [real(s, 'goh')], grace: T.door.graceFirst };
     case 1: return { kind: 'new', cast: [real(s, 'rajan')] };
     // The red wheel stop. The first retry is the same stop; after two losses she is standing there when the doors part, wheel beside wheel.
-    case 2: return has('goh') ? { kind: 'copy', cast: [copy('goh', 'corridor', again > 1 ? { near: true } : {})], grace: seeAll, scare: big ? 'follow' : null } : { kind: 'back', cast: [real(s, 'goh')] };
+    case 2: return has('goh') ? { kind: 'copy', cast: [copy('goh', 'corridor', again > 1 ? { near: true } : {})], grace: seeAll, scare: s.scare.met ? null : 'extra' } : { kind: 'back', cast: [real(s, 'goh')] };
     case 3: { const w = again && left.length && again % 2 ? left[0] : 'sim'; return { kind: s.truth[w].missed ? 'back' : 'new', cast: [real(s, w)], ghost: { kind: 'glimpse' } }; }
     case 4: {
       const who = (again % 2 ? ['sim', 'rajan'] : ['rajan', 'sim']).find(has);                // never Mdm Goh: she stands where she would hide her own copy
-      return who ? { kind: 'tail', cast: sides(real(s, 'nurul'), copy(who, again > 1 ? 'stairs' : 'corridor', { gap: T.gap.tail[0] })), scare: big ? 'follow' : 'fingers' } : { kind: 'new', cast: [real(s, 'nurul')] };
+      return who ? { kind: 'tail', cast: sides(real(s, 'nurul'), copy(who, again > 1 ? 'stairs' : 'corridor', { gap: T.gap.tail[0] })), scare: left.length && !spent ? 'slam' : 'fingers' } : { kind: 'new', cast: [real(s, 'nurul')] };
     }
     default: {
-      if (!left.length) { const w = ['sim', 'rajan', 'nurul'][again % 3]; return { kind: again % 2 ? 'stairs' : 'copy', cast: [copy(w, again % 2 ? 'stairs' : 'corridor')], signal: voice(s, w, true), grace: seeAll, scare: big ? 'follow' : null }; }
+      if (!left.length) { const w = ['sim', 'rajan', 'nurul'][again % 3]; return { kind: again % 2 ? 'stairs' : 'copy', cast: [copy(w, again % 2 ? 'stairs' : 'corridor')], signal: voice(s, w, true), grace: seeAll, scare: spent ? null : 'slam' }; }
       if (left.length === 1) return { kind: 'back', cast: [real(s, left[0])], signal: voice(s, left[0]) };
       return { kind: 'pair', cast: sides(real(s, left[0]), real(s, left[1], { gap: 1.8 })), signal: voice(s, left[0]) };
     }
@@ -215,16 +215,17 @@ function plan(s, T) {
 }
 
 // ---- what you see after you have said no ----------------------------------------------------------------------------------
-// About a third of the time, nothing. Never the same twice running, two slams a night at most, and one every night.
-const POOL = { copy: { stare: 3, fingers: 3, follow: 3, slam: 2 }, pontianak: { scratch: 4, stare: 1, slam: 2 }, tall: { fingers: 1 } };
+// Most of the time, something quiet, or nothing. Never the same twice running, and never loud on the first refusal. One slam a night;
+// from the fourth night, one night in four has none at all, so that it cannot be waited for.
+const POOL = { copy: { stare: 3, fingers: 3, extra: 4, ajar: 3, follow: 2, slam: 2 }, pontianak: { scratch: 4, stare: 1, slam: 2 }, tall: { fingers: 1 } };
 const LOUD = { follow: 1, slam: 1 };
 export function chooseScare(s, x) {
   const by = x.cast.some((c) => c.copy) ? 'copy' : x.ghost && x.ghost.kind !== 'glimpse' ? x.ghost.kind : null, m = s.scare;
   if (!by || (!s.aboard.length && s.stop > 1)) return null;
   const pool = { ...POOL[by], ...(x.kind === 'pcopy' ? { scratch: 3 } : {}) }, left = s.tokens.slice(s.stop + 1).filter((t) => refuses(read(t).kind)).length; m.n++;
-  const must = !m.slams && !left && by !== 'tall', r = roll(s), q = roll(s);
+  const never = s.ride > 3 && (s.seed + s.ride) % 4 === 0, must = !never && !m.slams && !left && by !== 'tall', r = roll(s), q = roll(s);
   if (!must && r < 0.34 && m.quiet < 2) { m.quiet++; return null; }
-  for (const k in pool) if (k === m.last || (LOUD[k] && (m.slams > 1 || LOUD[m.last] || (m.n === 1 && left > 1))) || (must && !LOUD[k])) delete pool[k];
+  for (const k in pool) if (k === m.last || (LOUD[k] && (never || m.slams || (m.n === 1 && left))) || (must && !LOUD[k])) delete pool[k];
   const sum = Object.values(pool).reduce((a, b) => a + b, 0); let at = q * sum;
   for (const k in pool) if ((at -= pool[k]) < 0) { m.quiet = 0; return k; }
   m.quiet++; return null;

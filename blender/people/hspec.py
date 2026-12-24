@@ -19,6 +19,8 @@ SPEC = {
    'mouth/mouth-angles': -.05, 'mouth/mouth-scale-horiz': .05, 'nose/nose-scale-horiz': -.10, 'nose/nose-scale-vert': .15, 'head/head-fat': -.45, 'head/head-oval': .5, 'cheek/~cheek-volume': -.45, 'cheek/~cheek-bones': .5, 'cheek/~cheek-inner': -.25, 'chin/chin-width': -.3, 'chin/chin-height': .15,
    'asym/asym-eye-2-r': .4, 'asym/asym-brown-1-l': .45, 'asym/asym-jaw-1-r': .4, 'asym/asym-mouth-1-l': .4, 'asym/asym-nose-1-l': .35}),
 }
+import variants
+variants.patch(SPEC, 'head')
 PAIR = [('incr', 'decr'), ('out', 'in'), ('up', 'down'), ('forward', 'backward'), ('convex', 'concave')]
 def detail(d):
     import os; out = {}

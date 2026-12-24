@@ -23,7 +23,7 @@ export function createPeople({ THREE, assets, parent }) {
       for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who); if (!o) continue; here.add(p.id); if (!o.group.visible) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); }
       for (const [id, o] of cast) if (!here.has(id) && o.group.visible) { show(o, false); o.reset(); }
       if (ctx.still !== undefined) { if (ctx.still) api.pose(ctx.still.id || ctx.still.who, ctx.still); else for (const o of posed.values()) show(o, false); }
-      for (const o of posed.values()) if (o.group.visible && o.opts && !o.opts.thingOnly) o.update(o.p, o.vm, dt, ctx, headOf);
+      for (const o of posed.values()) if (o.group.visible && o.opts && !o.opts.thingOnly && !o.opts.mine) o.update(o.p, o.vm, dt, ctx, headOf);
     },
     // stand somebody, or only their thing, anywhere: pose('goh', { x, z, face, thingOnly, yaw, lean, look, gesture }) ; pose('goh', null) puts them away
     pose(who, opts) {

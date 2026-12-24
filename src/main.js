@@ -69,9 +69,9 @@ function handle(e) {
     if (e.state === 'step') ui.ask((e.under ? N.underCopy : N.hushCopy).dark, '', true);
     if (e.state === 'over') ui.ask(null);
   }
-  if (e.type === 'loss') { ui.ask(null); ui.trick(null); }
+  if (e.type === 'loss') { ui.ask(null); ui.trick(null); ui.silence(); }
   if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
-  if (e.type === 'scare') recordScare(e);
+  if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar/.test(e.kind)) ui.silence(); }
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
   if (e.type === 'level1') { shot = 'level1'; shotT = 0; }
   if (e.type === 'ride_done' && !ended) {
@@ -92,7 +92,7 @@ function step(dt, draw = true) {
   if (ride && !paused && !scene.lost && shot !== 'evidence') { ride.tick(dt); for (const e of ride.drain()) handle(e); }
   const vm = shot === 'evidence' ? ride.evidence.vm : ride ? ride.vm : idle;
   const b = ui.button && ui.button(); if (b) Object.assign(vm.button, b);
-  audio.frame(vm, dt); ui.tick(dt, vm); undrawn += dt; if (draw) { scene.render(vm, undrawn, { shot, shotT, focus }); undrawn = 0; } else scene.debug.people.update(vm, dt, { shot, shotT, focus });
+  audio.frame(vm, dt); ui.tick(dt, vm); undrawn += dt; if (draw) { scene.render(vm, undrawn, { shot, shotT, focus }); undrawn = 0; root.classList.toggle('hurt', scene.hurt); } else scene.debug.people.update(vm, dt, { shot, shotT, focus });
 }
 function frame(now) { const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; step(dt); requestAnimationFrame(frame); }
 

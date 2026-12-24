@@ -14,19 +14,18 @@ import { picture, lampsOf, clamp, ease, lerp } from './ghosts/kit.js';
 import { makePale, makePetals, makeOmen, makeScratch } from './ghosts/pale.js';
 import { makeTall } from './ghosts/tall.js';
 import { makeGrip } from './ghosts/fingers.js';
-import { makeClose } from './ghosts/close.js';
-const EYE = { goh: 1.42, rajan: 1.60, sim: 1.52, nurul: 1.49, pontianak: 1.55 }, ROW = { goh: 0, rajan: 1, sim: 2, nurul: 3, pontianak: 4, tall: 4 }, SEEN = ['stare', 'follow', 'slam', 'scratch'];
+const EYE = { goh: 1.42, rajan: 1.60, sim: 1.52, nurul: 1.49, pontianak: 1.55 }, ROW = { goh: 0, rajan: 1, sim: 2, nurul: 3, pontianak: 4, tall: 4 }, SEEN = ['stare', 'follow', 'scratch'];
 
 export async function createGhosts({ THREE, assets }) {
   const group = new THREE.Group(); group.name = 'ghosts'; const [cards, door, faces, sill] = await Promise.all(['ghosts_cards.webp', 'ghosts_door.webp', 'ghosts_glass.webp', 'ghosts_sill.webp'].map((n) => picture(assets, n).catch(() => null)));
-  const close = makeClose(assets), lamps = () => lampsOf(group), parts = [], use = (p) => { if (p.bind) p.bind(lamps); group.add(p.group || p.mesh); (p.group || p.mesh).visible = false; parts.push(p); return p; };
+  const lamps = () => lampsOf(group), parts = [], use = (p) => { if (p.bind) p.bind(lamps); group.add(p.group || p.mesh); (p.group || p.mesh).visible = false; parts.push(p); return p; };
   const pale = cards && use(makePale(cards, sill)), petals = use(makePetals()), omen = door && use(makeOmen(door)), scratch = use(makeScratch()), tall = door && use(makeTall(door)), grip = use(makeGrip()); let t = 0;
-  group.add(close.warmer); close.load();                                              // the big pictures arrive while the title is up
+  
   return {
-    group, overlay: close.scene, overlayCamera: close.camera,
+    group, overlay: null, overlayCamera: null,
     update(vm, dt, ctx = {}) {
-      dt = Math.min(dt || 0, .1); t += dt; const soft = !!ctx.soft, still = !!ctx.reduced, show = ctx.shot === undefined || ctx.shot === 'ride' || ctx.shot === 'loss' || ctx.shot === 'evidence'; group.visible = show; if (!show) { close.warmer.visible = false; close.scene.children[0].visible = false; return; }
-      const tt = still ? 0 : t; if (pale) pale.update(vm, tt, soft); petals.update(vm, t, still); if (omen) omen.update(vm, tt, dt, still); scratch.update(vm, dt); if (tall) tall.update(vm, tt, dt, soft || still); grip.update(vm, tt, soft); if (ctx.shot !== 'evidence') close.update(vm, dt, { soft, reduced: still }); else close.scene.children[0].visible = false;
+      dt = Math.min(dt || 0, .1); t += dt; const soft = !!ctx.soft, still = !!ctx.reduced, show = ctx.shot === undefined || ctx.shot === 'ride' || ctx.shot === 'loss' || ctx.shot === 'evidence'; group.visible = show; if (!show) { return; }
+      const tt = still ? 0 : t; if (pale) pale.update(vm, tt, soft); petals.update(vm, t, still); if (omen) omen.update(vm, tt, dt, still); scratch.update(vm, dt); if (tall) tall.update(vm, tt, dt, soft || still); grip.update(vm, tt, soft);
     },
     glass(vm) {
       const w = vm.hush; if (faces && w && w.on) {                    // between floors, where nobody can stand. Only the button shows it, and it is nearer each time you look

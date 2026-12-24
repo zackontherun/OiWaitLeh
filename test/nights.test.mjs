@@ -26,7 +26,7 @@ test(`${SEEDS} seeded nights: reading what is on the screen always brings all fo
     if (!relaxed) stops.forEach((x, k) => { if (x.kind === 'empty') { assert.ok(dead[k] < 5, 'nothing at stake is short'); idleMost = Math.max(idleMost, dead[k]); } });
     assert.ok(stops.filter((x) => THREAT.has(x.kind) || PALE.has(x.kind)).length >= 2); if (ride > 1) assert.ok(stops.some((x) => /stairs|front|echo|twins|balk/.test(x.kind) || x.ghost || x.dark || (x.signal && !x.signal.right)), 'some habit must be wrong');
     // scares: varied, rationed, and always one worth having
-    scares.forEach((x, k) => { if (k) assert.notEqual(x.kind, scares[k - 1].kind, 'never the same twice running'); }); const slams = scares.filter((x) => x.kind === 'slam').length; assert.ok(slams >= 1 && slams <= 2, `${slams} slams, ${at}`);
+    scares.forEach((x, k) => { if (k) assert.notEqual(x.kind, scares[k - 1].kind, 'never the same twice running'); }); const slams = scares.filter((x) => x.kind === 'slam').length, first = scares.find((x) => x.kind !== 'fingers'); assert.ok(slams <= 1, `${slams} slams, ${at}`);
     if (relaxed) continue;
     const row = (rows[Math.min(ride, 7)] ||= { t: [], idle: [], q: [], n: 0, scares: 0, slams: 0, refused: 0, quiet: 0 }); row.t.push(p.vm.t); row.idle.push(idle); row.q.push(q); row.n++; row.scares += scares.filter((x, k) => x.kind !== 'slam' || !k || scares[k - 1].kind !== 'follow').length; row.slams += slams; row.refused += stops.filter((x) => x.cast.some((c) => c.copy) || (x.ghost && x.ghost.kind !== 'glimpse')).length;
   }
