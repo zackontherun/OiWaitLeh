@@ -308,10 +308,10 @@ export function createUI(root, H) {
     });
     ul.classList.toggle('told', !!c.people);
     const p = el('p', 'line', enIn); phrases(el('span', '', p), str(c, 'line', 'closing', 'text') || (left.length ? 'Someone is still upstairs.' : 'Everybody is home.')); if (str(c, 'next')) phrases(el('span', 'then', p), str(c, 'next'));
-    setCue(''); const on = saved.length > 0, n = data.nextNight && data.nextNight.name ? { n: (data.night || 1) + 1, ...data.nextNight } : night((data.night || 1) + 1);
+    setCue(''); const on = saved.length > 0 && !!data.nextNight, n = data.nextNight && data.nextNight.name ? { n: (data.night || 1) + 1, ...data.nextNight } : night((data.night || 1) + 1);
     setMain(on ? SAY.next(n) : str(c, 'again') || SAY.up); backWords = !on ? '' : left.length ? SAY.fix(left) : SAY.same;
     dark();
-    live.textContent = (on ? saved.map((id) => NAMES[id]).join(', ') + ' home. ' : '') + [...p.children].map((x) => x.textContent).join(' ');
+    live.textContent = (saved.length ? saved.map((id) => NAMES[id]).join(', ') + ' home. ' : '') + [...p.children].map((x) => x.textContent).join(' ');
   }
 
   const dark = () => { const last = enIn.lastElementChild; if (last) root.style.setProperty('--tb', Math.round(last.offsetTop + last.offsetHeight + enIn.offsetTop) + 'px'); };      // how far down the ending's words reach

@@ -1,6 +1,6 @@
 {
   "name": "hold-the-lift",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "A one-button horror game set in an old Singapore lift",
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",

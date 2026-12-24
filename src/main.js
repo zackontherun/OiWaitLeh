@@ -40,7 +40,7 @@ function begin(opts, from = null) {
   shot = 'ride'; shotT = 0; focus = null; memory.ride = opts.ride;
   ui.screen('ride', { ride: opts.ride, night: N.nightCopy?.(opts.ride), retry: !!from });
 }
-const forced = q.has('seed') ? { ride: +(q.get('ride') || 1), seed: +q.get('seed') } : null;
+const forced = q.has('seed') ? { ride: +(q.get('ride') || 1), seed: +q.get('seed'), first: !q.has('again') } : null;
 const H = {
   assets, onGesture: () => audio.unlock(), onPause: (p) => pause(p),
   onBack: () => { shot = 'loss'; shotT = 99; focus = null; },
@@ -84,12 +84,13 @@ function handle(e) {
   if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
   if (tv && ((e.type === 'scare' && /slam|glass/.test(e.kind)) || e.type === 'loss')) setTimeout(() => tv && tv.buzz(400), e.type === 'loss' ? 1500 : (ride.vm.scare?.at || 0) * 1000);
   if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar|faces|roof|glass/.test(e.kind)) ui.silence(); }
+  if (e.type === 'you') ui.caption({ id: 'you', name: N.youCopy.name, text: N.youCopy.text, place: 'in', dur: 2.4, must: true, at: () => scene.project('you') });
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
   if (e.type === 'level1') { shot = 'level1'; shotT = 0; }
   if (e.type === 'ride_done' && !ended) {
     ended = true;
     if (ride.vm.loss) ui.screen('loss', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, storey: ride.vm.storey, night: plan.ride, evidence: !!ride.evidence });
-    else { const r = recordEnd(ride.vm.end); shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, memory), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
+    else { const r = recordEnd(ride.vm.end); shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, { ...memory, stuck: !(r && r.opened) && save.unlocked <= plan.ride }), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
   }
 }
 

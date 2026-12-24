@@ -6,7 +6,8 @@
 | Bodies and face shapes | MakeHuman base mesh and targets, then resculpted | CC0 1.0, free for commercial use |
 | Clothes, hair, belongings, all textures, all movement | made for this game in code | ours |
 | Pontianak and Hantu Tinggi | figures from Southeast Asian folklore; these versions are made for this game | ours |
-| Every sound | synthesised by the scripts in `tools-audio/`; no recordings | ours |
+| Three recorded screams, mixed into the runs | OpenGameArt pack "Female screams": `Girl_Scream` by tcrocker68 (freesound 235592), a scream by pushkin (241591), `WomanScream` by Archeos (261419) | CC0 1.0, free for commercial use |
+| Every other sound | synthesised by the scripts in `tools-audio/`; since 3.4.0 the screams and one breath use the recordings listed below | ours |
 | Lettering of the title | drawn in code | ours |
 | Text face | Overpass, Red Hat | SIL Open Font License 1.1 (`assets/fonts/OFL-Overpass.txt`) |
 | 3D library | three.js | MIT (`LICENSE-three.txt`) |
@@ -25,3 +26,6 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 
 ## New in 3.1.0 and 3.2.0
 - `assets/faces/`: the four photos on each night's card are this project's own renders of its own characters.
+
+## New in 3.4.0
+- The breathing behind you (`tools-audio/recorded/breath*.ogg`): from the "Horror Sound Effects Library" by Little Robot Sound Factory, www.littlerobotsoundfactory.com, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, filtered and mixed.

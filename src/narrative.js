@@ -36,6 +36,7 @@ export function lineFor(e, memory = {}) {
     case 'inside.after': text = ride === 1 ? ((memory.said ||= {})['after.' + w + 0] = 1, AFTER[w][0]) : fresh(AFTER[w], 'after.' + w, 0, memory); break;
     case 'inside.friend': { const set = FRIEND[Math.min(r, FRIEND.length - 1)]; text = nth(set, e.stop + e.who.length + r); break; }
     case 'inside.swap': text = nth(SWAP[w], ride); break;
+    case 'inside.left': text = `Where did ${NAMES[other]} go? The ${LEFT[e.about]} is still here.`; break;
     case 'inside.signal': text = nth(SIGNAL[w], r)(old(w) && old(other) ? about(w, other) : other === w ? (SHE[w] ? 'that lady' : 'that man') : CALLED[other]); break;
     case 'l1.out': text = nth(OUT[w], r); break;
     case 'l1.hold': text = e.who === 'goh' ? nth(HOLD, r) : 'Come. I hold for you.'; break;
@@ -49,6 +50,8 @@ const TAG = ['If you leave someone behind, they can take the stairs.', 'If you l
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
 export const wornCopy = 'You lied. One of the lights goes out, and stays out.';
 export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
+export const youCopy = { name: 'You', text: 'Oi! Wait leh!' };
+const LEFT = { goh: 'trolley', rajan: 'box', sim: 'plant' };
 const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];
 const RULE = {
   list: () => 'Only these four tonight. Nobody else, even if you know them.', thirteen: () => 'Nobody gets in at the 13th storey. Not even them.',
@@ -129,12 +132,12 @@ const NEXT = {                                                   // what you not
   none: ['On the stairs, four people. Then five.'],
 };
 export function endingCopy(end, memory = {}) {
-  const saved = (end && end.saved) || [], missed = SEATS.filter((w) => !saved.includes(w)), all = { ...ONE_MISSING, ...MISSING2 }, one = { ...ONE_HOME, ...HOME1 }, lives = { ...HOMECOMING, ...HOME2 }, known = missed.every((w) => person(w) === w), n = saved.length, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : FOUND[r] || afterCopy(r + 1);
+  const saved = (end && end.saved) || [], missed = SEATS.filter((w) => !saved.includes(w)), all = { ...ONE_MISSING, ...MISSING2 }, one = { ...ONE_HOME, ...HOME1 }, lives = { ...HOMECOMING, ...HOME2 }, known = missed.every((w) => person(w) === w), n = saved.length, stuck = memory.stuck && n < 3, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : stuck ? 'The lift will not let you off. It wants three home.' : FOUND[r] || afterCopy(r + 1);
   const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
     : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? all[person(missed[0])] : n === 1 ? one[person(saved[0])] : known ? PAIR[missed.slice().sort().join(' ')] : 'Four stools at the stone table. Two people sit down, and then look at the other two.';
   const people = Object.fromEntries(SEATS.map((w) => [w, { name: NAMES[person(w)], home: saved.includes(w), line: nth(lives[person(w)][saved.includes(w) ? 'home' : 'missed'], r) }]));
   const count = n && r % 2 === 1 && r < 4 ? ` ${['', 'One neighbour', 'Two neighbours', 'Three neighbours', 'Four neighbours'][n]} and you. The camera counted ${['', 'three', 'four', 'five', 'six'][n]}.` : '';      // somebody else was in there
-  return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n ? next : line) + count, people, next: r < 4 && n ? line : next, again: 'Go back up' };
+  return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n && !stuck ? next : line) + count, people, next: r < 4 && n && !stuck ? line : last && stuck ? 'It wants three home.' : next, again: 'Go back up' };
 }
 
 // ---- something a person would really paste into the family group -----------------------------------------------------------------

@@ -15,7 +15,7 @@ test('settings and records survive a reload', () => {
 });
 test('nights open one after another; any open night can be played again and keeps its best', () => {
   use(box()); P.nextRide(); assert.equal(P.recordEnd(end()).opened, null); assert.equal(P.nextNight(end()).ride, 1, 'nobody home: the same night');
-  assert.equal(P.recordEnd(end('sim')).opened, 2); assert.equal(P.nextNight(end('sim')).ride, 2); assert.equal(P.startNight(9).ride, 2, 'not open yet'); P.recordEnd(end('goh', 'sim'));
+  assert.equal(P.recordEnd(end('sim')).opened, null); assert.equal(P.nextNight(end('sim')).ride, 1, 'one home is not enough'); assert.equal(P.recordEnd(end('goh', 'sim')).opened, null, 'nor two'); P.startNight(1); assert.equal(P.recordEnd(end('goh', 'rajan', 'sim')).opened, 2); assert.equal(P.nextNight(end('goh', 'rajan', 'sim')).ride, 2); assert.equal(P.startNight(9).ride, 2, 'not open yet'); P.recordEnd(end('goh', 'sim', 'nurul'));
   assert.equal(P.loadSave().unlocked, 3); assert.equal(P.startNight(1).ride, 1); const r = P.recordEnd(end('goh', 'rajan', 'sim', 'nurul')); assert.deepEqual([r.better, r.opened], [true, null]); assert.equal(P.loadSave().unlocked, 3); assert.equal(P.nextNight(end('goh')).ride, 2);
   P.startNight(1); P.recordEnd(end('goh')); assert.equal(P.loadSave().nights[1].home.length, 4, 'the best run stays'); assert.equal(P.nextRide().ride, 3); assert.equal(P.startNight(NaN).ride, 1);
 });

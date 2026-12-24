@@ -44,10 +44,12 @@ export function startNight(n) {
   return { ride: playing, seed, lastNight: { ...data.lastNight }, first };
 }
 export const nextRide = () => startNight(loadSave().unlocked);
-// After a night: one further if anybody came home, the same one again if not.
+// After a night: one further if that is open (startNight never goes past what is), the same one again if nobody came home.
 export const nextNight = (result) => startNight(playing + (result && names(result.saved, RESIDENTS).length ? 1 : 0));
 
-// Finishing a night with anybody home opens the next one. Returns what changed, for the ending screen.
+// Three home opens the next night: one is not enough to be let off.
+export const ENOUGH = 3;
+// Finishing a night with that many home opens the next one. Returns what changed, for the ending screen.
 export function recordEnd(end) {
   if (!end) return null;
   loadSave();
@@ -57,7 +59,7 @@ export function recordEnd(end) {
   if (!data.endings.includes(kind)) data.endings.push(kind);
   data.home = names(data.home.concat(saved), RESIDENTS);
   for (const w of RESIDENTS) data.lastNight[w] = saved.includes(w) ? 'home' : 'left';
-  const opened = begun && saved.length > 0 && playing === data.unlocked; if (opened) data.unlocked++;
+  const opened = begun && saved.length >= ENOUGH && playing === data.unlocked; if (opened) data.unlocked++;
   begun = false; keep();
   return { night: playing, better, opened: opened ? data.unlocked : null };
 }

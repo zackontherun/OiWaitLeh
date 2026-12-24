@@ -115,7 +115,7 @@ export function createDead(A) {
     if (going && vm.omen > 0.3 && vm.phase !== 'loss' && A.clock() > next) { next = A.clock() + 5 + 5 * A.rnd(); turn++; if (turn % 2) car('d:brush', -23, { p: A.rnd() - 0.5 }); else car('drip', -21, { rate: 0.7, p: A.rnd() - 0.5 }); }
     const c = vm.cabinDark || 0; if (going && vm.phase !== 'loss') { if (c > 0.12 && cabin <= 0.12) car('d:sag', -15, { len: 0.5 }); if (c < 0.6 && cabin >= 0.6) car('tink', -19); } cabin = c;
     if (vm.phase === 'loss' && going) lossFrame(vm);
-    const b = vm.behind || { a: 0, k: 0 }, seen = b.a > 0.5 && vm.phase === 'travel'; if (going && seen && !shade && b.k > 0.2) { const p = vm.night % 2 ? 0.75 : -0.75; near('d:near', -30 + 13 * b.k + (gentle() ? -6 : 0), { at: 0.5, p, from: HUSHED[1 + (b.k > 0.7)], len: 1.5 }); if (b.k > 0.9) near('d:brush', -20, { at: 1.7, p }); } shade = seen;      // breath, on the side she is on
+    const b = vm.behind || { a: 0, k: 0 }, seen = b.a > 0.5 && vm.phase === 'travel'; if (going && seen && !shade && b.k > 0.2) { const p = vm.night % 2 ? 0.75 : -0.75; near('m:breath' + (b.k > 0.9 ? 2 : b.k > 0.6 ? 1 : 0), -23 + 15 * b.k + (gentle() ? -6 : 0), { at: 0.5, p, wander: 0.02 }); if (b.k > 0.9) near('d:brush', -20, { at: 1.7, p }); } shade = seen;      // breath, on the side she is on
     const taken = vm.phase === 'travel' && vm.omen > 0.9 && vm.phaseT > TUNING.alone.taken - 0.6;                             // she is up there. Everything holds its breath
     const want = Math.min(A.clock() < quiet.until ? quiet.to : 1, vm.phase === 'stop' ? still : 1, taken ? 0 : 1, 1 - 0.75 * b.a * b.k); if (Math.abs(want - bed) > 0.004 || want !== bed) { glide(bus().bed.gain, want < 0.01 ? 0 : want, want < bed ? 0.03 : 0.45); bed = want; }
     return bed;

@@ -60,13 +60,19 @@ const pick = (s, a) => a[Math.floor(roll(s) * a.length)];
 const shuffle = (s, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const read = (token) => ({ kind: token.replace(/[*!%^]/g, ''), dark: token.includes('*'), cabin: token.includes('%'), signal: token.includes('!'), red: token.includes('^') });
 
-export function newState(ride, seed, lastNight = null) {
+// The first night, played again: the same few tricks in another order. In the last ones Mdm Goh is standing in the lift before you have pressed anything.
+export const AGAIN = ['new new stairs new copy tail', 'new tail stairs new copy new', 'new copy new tail stairs new', 'new new copy tail stairs new'], WAITING = ['copy new new stairs new tail', 'copy new stairs new copy tail', 'stairs new new copy tail new'];
+export function newState(ride, seed, lastNight = null, replay = false) {
   const s = {
     v: 2, ride, seed, rng: (Math.imul(seed | 0, 2654435761) ^ Math.imul(ride, 40503)) | 0, stop: 0, world: 0, aboard: [], truth: {}, order: RESIDENTS.slice(), tokens: [],
     last: '', copied: {}, said: {}, learned: false, omen: false, tries: 0, lost: '', lastNight: {},
     scare: { last: '', n: 0, quiet: 0, slams: 0, met: 0, big: false },      // n: chances so far. met: how many you have seen
   };
   for (const w of RESIDENTS) { s.truth[w] = { at: 'elsewhere', storey: null, since: 0, missed: 0 }; if (lastNight && lastNight[w] && castFor(ride)[w] === castFor(Math.max(1, ride - 1))[w]) s.lastNight[w] = lastNight[w]; }
+  if (ride === 1 && replay) {
+    s.replay = true; s.order = shuffle(s, RESIDENTS); const waiting = roll(s) < 0.5; s.tokens = pick(s, waiting ? WAITING : AGAIN).split(' ');
+    if (waiting) { s.aboard.push('goh'); s.truth.goh.at = 'aboard'; }
+  }
   if (ride > 1) {
     do s.order = shuffle(s, RESIDENTS); while (ride === 2 && s.order[0] === 'goh');      // the second night must not open like the first
     s.tokens = NIGHTS[ride] ? pick(s, NIGHTS[ride]).split(' ') : write(s);
@@ -251,7 +257,7 @@ export function chooseScare(s, x) {
 // The only entry point the engine needs. Reads and advances the ride state.
 export function compose(s, T) {
   let x = null;
-  if (s.ride === 1) x = first(s, T);
+  if (s.ride === 1 && !s.replay) x = first(s, T);
   else if (!s.tries) { x = plan(s, T); x.scare = chooseScare(s, x); }
   else for (let i = 0; i < 9; i++) {                                                          // back at the storey where it went wrong: the same people inside, somebody else outside
     const t = JSON.parse(JSON.stringify(s)); t.rng = (t.rng ^ Math.imul(s.tries * 16 + i + 1, 0x9E3779B1)) | 0; roll(t); t.order = shuffle(t, t.order);

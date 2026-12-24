@@ -30,8 +30,8 @@ export function createPeople({ THREE, assets, parent }) {
       if (!things) return;
       if (vm !== lastVm || vm.t < lastT - 0.5) for (const o of cast.values()) o.reset(); lastVm = vm; lastT = vm.t;                // another night, or the picture that gave it away
       const here = new Set(); dt = Math.min(dt, 0.1);
-      for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who, cast, p.as); if (!o) continue; here.add(p.id); if (!o.group.visible) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); }
-      for (const [id, o] of cast) if (!here.has(id) && o.group.visible) { show(o, false); o.reset(); }
+      for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who, cast, p.as); if (!o) continue; here.add(p.id); if (!o.group.visible && !(p.hidden && o.hid)) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); if ((o.hid = !!p.hidden)) o.group.visible = false; if (p.shade) { o.thing.root.visible = false; if (!o.black) { o.black = new THREE.MeshBasicMaterial({ color: 0x030303 }); o.group.traverse((m) => { if (m.isMesh) m.material = o.black; }); } } }      // hidden: their things are still in here, and they are not
+      for (const [id, o] of cast) if (!here.has(id) && (o.group.visible || o.hid)) { show(o, false); o.reset(); o.hid = false; }
       if (ctx.still !== undefined) { if (ctx.still) api.pose(ctx.still.id || ctx.still.who, ctx.still); else for (const o of posed.values()) show(o, false); }
       for (const o of posed.values()) if (o.group.visible && o.opts && !o.opts.thingOnly && !o.opts.mine) o.update(o.p, o.vm, dt, ctx, headOf);
     },

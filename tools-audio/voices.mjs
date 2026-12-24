@@ -7,5 +7,5 @@ for (let night = 1; night < 13; night++) {
   for (let n = 0; n < 3; n++) { dark.add(pleadCopy({ night, n })); dark.add(pleadCopy({ night, n, under: true })); }
   for (const key of ['who', 'count', 'year', 'heard', 'where', 'confess']) for (const about of ['goh', 'rajan', 'sim', 'nurul']) for (let n = 1; n < 5; n++) { say.add(askCopy({ key, about, n }).text); for (const yes of [true, false]) for (const right of [true, false]) say.add(replyCopy({ key, about, n, yes, right, night })); }
 }
-dark.add(askCopy({ key: 'name' }).text); dark.add(replyCopy({ key: 'name', right: false, night: 3 })); say.add(replyCopy({ key: 'name', right: true, night: 3 })); for (let n = 1; n < 5; n++) dark.add(moreCopy({ n }));
+dark.add('Oi! Wait leh!'); dark.add(askCopy({ key: 'name' }).text); dark.add(replyCopy({ key: 'name', right: false, night: 3 })); say.add(replyCopy({ key: 'name', right: true, night: 3 })); for (let n = 1; n < 5; n++) dark.add(moreCopy({ n }));
 console.log(JSON.stringify({ say: [...say], dark: [...dark] }));

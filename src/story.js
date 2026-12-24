@@ -60,7 +60,7 @@ export const FOUND = [
   'Your phone says 12.43. It said 12.43 when you left the house. It has been saying it for a year.',
 ];
 export const LAST = {
-  told: { title: 'You waited.', line: 'You said it, and nobody shouted. Mdm Goh gives you a bowl. It is still hot. Outside it is getting light, for the first time in a year.', next: 'The phone says 12.44.' },
+  told: { title: 'You waited.', line: 'You said it, and nobody shouted. Mdm Goh gives you a bowl. It is still hot. Outside it is getting light, for the first time in a year.', next: 'The phone says 12.44. You are still outside the lift. So who went back up?' },
   some: { title: 'You said it.', line: 'They heard you. But not everybody is down here to hear it, and nobody leaves without the rest.', next: 'The phone says 12.43.' },
   hid: { title: 'You said no.', line: 'They look at you the way they looked at you that night, through the gap. Then they get back in the lift.', next: 'The phone says 12.43.' },
 };

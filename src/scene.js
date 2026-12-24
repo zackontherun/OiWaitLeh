@@ -164,7 +164,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
       const to = (id, k) => { const q = at(id); return { x: q.x / (z - q.z), y: (q.y - 1.42) / (z - q.z), s: k }; }, pa = one ? { x: 0, y: 0, s: 1 } : to(idIn, 1.9), pb = to(idOut, 2.2), w0 = 1 - a - b;
       s *= Math.exp(Math.log(pa.s) * a + Math.log(pb.s) * b); const g = s * z, tx = pa.x * a + pb.x * b, ty = pa.y * a + pb.y * b + w0 * (1.0 - 1.42) / z, mid = L.H * .46; cx = L.W / 2 - tx * g; cy = mix(mid + ty * g, L.cy, w0 * w0);
     }
-    if (shot === 'epilogue') { const go = shotT < 3.3; if (!go) st.end = 1; else { const e = ease(shotT / 3.3); if (!still) { z = mix(L.D, 3.7, e); s *= 1 + .72 * e; } cy = mix(L.cy, L.H * .50, e); fade = 1 - ease((shotT - 2.75) / .5); } } else st.end = 0;
+    const cut = !!(vm.end && vm.end.you); if (shot === 'epilogue') { const go = shotT < 3.3; if (!go) st.end = 1; else { const e = ease(shotT / 3.3); if (!still) { z = mix(L.D, 3.7, e); s *= 1 + .72 * e; } cy = mix(L.cy, L.H * .50, e); fade = cut ? 0 : 1 - ease((shotT - 2.75) / .5); } } else st.end = 0;
     if (st.end) { const e = shotT - 3.3, g = Math.max(L.H / 2 / .485, Math.min(L.W / 2 / .245, L.H / 2 / .35)) * (still ? 1 : 1 + .05 * ease(e / 9)); z = 6; s = g / 6; cx = L.W / 2 + g * .025; cy = L.H * .50; fade = ease(e / .7); }
     if (!still && shot !== 'evidence') { const j = moving ? 1 : .25; cx += (Math.sin(t * 7.3) * .35 + Math.sin(t * 2.1) * .5) * j; cy += (Math.sin(t * 9.1) * .35 + Math.sin(t * 1.3 + 1) * .7) * j; }
     Object.assign(view, first || shot === 'evidence' || shot === 'epilogue' ? { s, cx, cy, x, y, z } : { s: follow(view.s, s, 5, dt), cx: follow(view.cx, cx, 7, dt), cy: follow(view.cy, cy, 4.2, dt), x, y, z: follow(view.z, z, 5, dt) });
@@ -181,7 +181,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     if (doorRefl || floorRefl) { const m = root, auto = R.shadowMap.autoUpdate, bl = blobs.mesh.visible; blobs.mesh.visible = false; if (floorRefl) m.scale.y = -1; else { m.scale.z = -1; m.position.z = .07; } R.shadowMap.autoUpdate = false; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(pplS, cam); R.setClearColor(0x000000, 1); m.scale.set(1, 1, 1); m.position.set(0, 0, 0); m.updateMatrixWorld(true); R.shadowMap.autoUpdate = auto; blobs.mesh.visible = bl; }
     if (!floorRefl) lu.uRefl.value = 0; doorL.uniforms.uDoorRefl.value = doorR.uniforms.uDoorRefl.value = doorRefl ? .30 : 0;
     R.setRenderTarget(post.main); R.clear();
-    if (st.end) { front.uniforms.uOpen.value = 1 - ease((shotT - 3.3 - 2.0) / 2.6); R.render(endS, cam); }
+    if (st.end) { front.uniforms.uOpen.value = cut ? 0 : 1 - ease((shotT - 3.3 - 2.0) / 2.6); R.render(endS, cam); }
     else { R.render(setS, cam); if (crowd) { R.render(pplS, cam); flags.warm = true; } R.render(overS, cam); }
     if (st.panel < .985 && !st.end && !A.run) { const h = L.H - L.panelTop + 30, off = st.panel * h, cyp = L.H - L.button.y - off + (view.cy - cy0) * -.6; panelQ.scale.setScalar(L.U); panelQ.position.set(L.cx + (view.cx - L.cx) * 1.2, cyp - .08 * L.U, 0); under.scale.set(Math.min(L.W, L.U * .99), h, 1); under.position.set(L.W / 2, h / 2 - off - 46, 0); shadeQ.scale.set(L.W, 84, 1); shadeQ.position.set(L.W / 2, L.H - L.panelTop - off + 41, 0); hudC.right = L.W; hudC.top = L.H; hudC.updateProjectionMatrix(); R.clearDepth(); R.render(hudS, hudC); }
     if (close) { R.clearDepth(); R.render(ghosts.overlay, ghosts.overlayCamera); }
