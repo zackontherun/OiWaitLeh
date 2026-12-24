@@ -38,10 +38,10 @@ test('ride 1 keeps the authored story', () => {
   const twice = play({ ride: 1, seed: 1 }, skip(0, 2)); assert.deepEqual(kinds(twice), ['goh', 'rajan', 'goh', 'sim', 'nurul+rajan~', 'goh']); assert.equal(twice.saved, 4); assert.ok(twice.log.events.some((e) => e.key === 'call.return2'));
   assert.deepEqual(kinds(play({ ride: 1, seed: 1 }, skip(0, 1, 2, 4))), ['goh', 'rajan', 'goh', 'sim', 'nurul+sim~', 'goh+rajan'], 'two late arrivals, both real');
 });
-test('the scares of night 1: one too many in the lift, then fingers, and only the last one touches you', () => {
+test('the scares of night 1: one too many in the lift, then fingers, and the last one comes back to the doors', () => {
   const met = (skip) => play({ ride: 1, seed: 1 }, (v, m, r) => !skip.includes(r.vm.stop) && solve(v), { latency: 0.35 }).log.events.filter((x) => x.type === 'scare'), s = met([]);
-  assert.deepEqual(s.map((x) => [x.kind, x.who]), [['extra', 'goh'], ['fingers', 'rajan'], ['slam', 'rajan']].map((x, i) => (i === 2 ? [x[0], s[2].who] : x)));
-  for (const skip of [[0], [1], [3], [1, 3], [0, 2]]) { const k = met(skip).map((x) => x.kind); assert.ok(k.filter((x) => x === 'slam').length <= 1, k.join()); assert.notEqual(k[0], 'slam'); }
+  assert.deepEqual(s.map((x) => [x.kind, x.who]), [['extra', 'goh'], ['fingers', 'rajan'], ['glass', 'rajan']].map((x, i) => (i === 2 ? [x[0], s[2].who] : x)));
+  for (const skip of [[0], [1], [3], [1, 3], [0, 2]]) { const k = met(skip).map((x) => x.kind); assert.ok(k.filter((x) => x === 'glass').length <= 1, k.join()); assert.notEqual(k[0], 'glass'); }
 });
 test('storey 10: one glimpse behind Uncle Sim, gone after one dip; no other ghost all night', () => {
   let seen = 0, gone = false; const p = play({ ride: 1, seed: 1 }, solve, { until: (r) => { const g = r.vm.ghost; if (g) { assert.equal(r.vm.stop, 3); assert.equal(g.kind, 'glimpse'); if (g.state === 'far' && r.vm.door.open > 0.5) { assert.ok(!gone); seen += 1 / 60; } if (g.state === 'left') gone = true; } return false; } });

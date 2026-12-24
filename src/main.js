@@ -65,7 +65,8 @@ function handle(e) {
   audio.event(e, ride.vm);
   if (e.type === 'teach') ui.teach(e.key, N.teachCopy[e.key]);
   if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: l.dur, must: e.key === 'call.unit', at: () => scene.project(e.id) }); }
-  if (e.type === 'red' && plan.ride === 4 && !memory.red) { memory.red = 1; ui.teach('red', N.teachCopy.red); setTimeout(() => ui.teach(null), 3500); }
+  if (e.type === 'red' && plan.ride === 4 && !memory.red) { memory.red = 1; ui.teach('red', N.teachCopy.red); }
+  if (e.type === 'ghost' && N.teachCopy[e.kind] && e.state !== 'left' && plan.ride < 6 && memory[e.kind] !== plan.ride) { memory[e.kind] = plan.ride; ui.teach(e.kind, N.teachCopy[e.kind]); }      // what makes it move, said while it can still save you
   if (e.type === 'call') {                                         // the intercom: a question for the thumb, then whatever it thinks of the answer
     if (e.state === 'ask') { const a = N.askCopy(e); ui.ask(a.text, a.how); }
     if (e.state === 'answer') { ui.ask(null); if (e.key !== 'name' || e.right) ui.caption({ id: 'intercom', name: N.VOICE, text: N.replyCopy(e), place: 'in', dur: 2.4 }); else ui.caption({ id: 'hush', text: N.replyCopy(e), place: 'out', dur: 1.6 }); }
@@ -80,8 +81,8 @@ function handle(e) {
   }
   if (e.type === 'loss') { ui.ask(null); ui.trick(null); ui.silence(); }
   if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
-  if (tv && ((e.type === 'scare' && e.kind === 'slam') || e.type === 'loss')) setTimeout(() => tv && tv.buzz(400), e.type === 'loss' ? 1500 : (ride.vm.scare?.at || 0) * 1000);
-  if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar/.test(e.kind)) ui.silence(); }
+  if (tv && ((e.type === 'scare' && /slam|glass/.test(e.kind)) || e.type === 'loss')) setTimeout(() => tv && tv.buzz(400), e.type === 'loss' ? 1500 : (ride.vm.scare?.at || 0) * 1000);
+  if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar|faces|roof|glass/.test(e.kind)) ui.silence(); }
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
   if (e.type === 'level1') { shot = 'level1'; shotT = 0; }
   if (e.type === 'ride_done' && !ended) {
@@ -120,7 +121,8 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   ui = createUI(root, H); ui.screen('loading', {});
   scene = await createScene({ canvas, assets, createPeople, createGhosts, reduced: !!set.reduced, soft: !!set.soft });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
-  const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
+  const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed
+  addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   await casting(forced ? forced.ride : save.unlocked); ui.screen('title', { copy: N.titleCopy, save });

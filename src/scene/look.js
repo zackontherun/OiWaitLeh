@@ -10,9 +10,11 @@ export const LOOK = {
   4:  { T: .74, S: .10, R: .06, W: 1.50, N: 2.0, hum: .05, tint: { T: [1.10, 1.0, .76] }, drip: [.10, -1.1] },   // old yellow tube, black stair
   1:  { T: 1, S: 0, R: 0, W: 0, N: 0, drip: null },
 };
-export function light(storey, dark, t, reduced) {
-  const L = LOOK[storey] || LOOK[4], out = {}; const hum = L.hum && !reduced ? 1 - L.hum * (.5 + .5 * Math.sin(t * 2.1) * Math.sin(t * .83 + 1)) - L.hum * .35 * Math.max(0, Math.sin(t * 47)) * Math.max(0, Math.sin(t * .47)) : 1;
-  for (const k of ['T', 'S', 'R', 'W', 'N']) { let v = L[k]; if (k === 'T') v *= hum; if (dark) v *= { T: 0, S: .16, R: .14, W: .40, N: 1.7 }[k]; const c = (L.tint && L.tint[k]) || COOL; out[k] = [c[0] * v, c[1] * v, c[2] * v]; }
+// The same six landings, but not the same tubes working: from the second night the light has moved to other floors, and each night has its own colour
+const FLOORS = [19, 16, 13, 10, 7, 4], NIGHT = [COOL, [.80, 1.0, 1.16], [1.0, 1.04, .78], [.74, 1.06, .92], [1.14, .92, .74], [.90, .96, 1.18], [.96, 1.10, .82]];
+export function light(storey, dark, t, reduced, night = 1) {
+  const at = FLOORS.indexOf(storey), M = at < 0 ? COOL : NIGHT[(night - 1) % NIGHT.length], from = LOOK[FLOORS[(at + (night - 1) * 5) % 6]], L = at < 0 ? LOOK[storey] || LOOK[4] : night > 1 ? { ...from, tint: undefined } : LOOK[storey], out = {}; const hum = L.hum && !reduced ? 1 - L.hum * (.5 + .5 * Math.sin(t * 2.1) * Math.sin(t * .83 + 1)) - L.hum * .35 * Math.max(0, Math.sin(t * 47)) * Math.max(0, Math.sin(t * .47)) : 1;
+  for (const k of ['T', 'S', 'R', 'W', 'N']) { let v = L[k]; if (k === 'T') v *= hum; if (dark) v *= { T: 0, S: .16, R: .14, W: .40, N: 1.7 }[k]; const c = (L.tint && L.tint[k]) || COOL; const m = k === 'W' ? COOL : M; out[k] = [c[0] * v * m[0], c[1] * v * m[1], c[2] * v * m[2]]; }
   return out;
 }
 // 5x7 lamp figures, one string per row

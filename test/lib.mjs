@@ -90,7 +90,7 @@ export function referee(ride) {
       if (e.type === 'say') assert.ok(!was.scare || e.place === 'out', `${e.key} during ${was.scare && was.scare.kind}`);
       if (e.type === 'loss') { const g = ride.vm.ghost; if (e.cause === 'pontianak') assert.ok(ride.vm.door.open >= TUNING.door.entry - 0.03 && g.d === 0); if (e.cause === 'tall') assert.ok(g.bend === 1); if (e.cause === 'alone') assert.equal(ride.truth.aboard.length, 0); }
       if (e.type === 'missed') missed[e.who] = (missed[e.who] || 0) + 1;
-      if (e.type === 'door_shut') { shutAt = ride.vm.t; asked = false; } if (e.type === 'call' || e.type === 'hush' || e.type === 'trick' || (e.type === 'scare' && /extra|ajar|slam/.test(e.kind))) asked = true;
+      if (e.type === 'door_shut') { shutAt = ride.vm.t; asked = false; } if (e.type === 'call' || e.type === 'hush' || e.type === 'trick' || (e.type === 'scare' && /extra|ajar|slam|faces|roof|glass/.test(e.kind))) asked = true;
       if (e.type === 'door_opening' && shutAt !== null) { const k = asked ? 'longestAsked' : 'longestShut'; log[k] = Math.max(log[k], ride.vm.t - shutAt); shutAt = null; }
     },
   };

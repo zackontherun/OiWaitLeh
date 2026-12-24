@@ -20,7 +20,7 @@ export function lineFor(e, memory = {}) {
   const w = e.as || person(e.who), other = person(e.about || e.who), old = (x) => SEATS.includes(x), ride = Math.max(1, e.ride || memory.ride || 1), r = ride - 1; let text = null;
   if (!NAMES[w]) return null;
   switch (e.key) {
-    case 'call.first': case 'call.copy': text = nth(e.lastNight === 'left' && !e.missed ? AGAIN[w] : CALL[w].first, r); break;
+    case 'call.first': case 'call.copy': text = e.lastNight === 'left' && !e.missed ? nth(AGAIN[w], r) : nth(CALL[w].first, r * 2 + e.stop); break;      // by the storey, so that nobody says it twice in a night, and a copy says what its neighbour would have
     case 'call.unit': text = nth(UNIT, r + e.stop); break;
     case 'balk': text = nth(BALK[w], r); break;
     case 'call.return': text = nth(CALL[w].back, r); break;
@@ -46,10 +46,10 @@ export function lineFor(e, memory = {}) {
 // ---- the title and the three things the game ever tells you ----------------------------------------------------------------
 const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
-export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red. Hold to shut.' };
+export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: hold to shut.', tall: 'Hold, it bends. Let go, it goes back up.', pontianak: 'Light dips, she comes closer. Shut before she reaches you.' };
 const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];
 const RULE = {
-  list: (n) => `Only these four tonight: ${SEATS.map((w) => NAMES[castFor(n)[w]].replace(' ', '\u00a0')).join(', ')}.`, thirteen: () => 'Nobody gets in at the 13th storey. Not even them.',
+  list: () => 'Only these four tonight. Nobody else, even if you know them.', thirteen: () => 'Nobody gets in at the 13th storey. Not even them.',
   red: () => 'Red button: everything is opposite. Hold to shut, let go to open.', unit: () => 'You never told them your unit number. If they say it, shut.',
 };
 export const ruleCopy = (n) => rulesFor(n).map((r) => RULE[r](n));
@@ -62,8 +62,9 @@ const NIGHT = [
   ['No Light', 'Remember who is already with you.'],
   ['12.43', '31 December. They all want to go home.'],
 ];
+const CALLED_ = ['Everybody', 'Second Lift', 'Head Count', 'No Such Floor', 'Last Call', 'Wet Stairs', 'Return Trip'];
 const EVERYBODY = ['Everybody who is left is coming down.', 'They have your floor now.', 'Count them. Then count again.', 'You know the rules. So do they.'];
-export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || ['Everybody', nth(EVERYBODY, n - 6)]; return { n, name, line, rules: ruleCopy(n) }; }
+export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || [nth(CALLED_, n - 6), nth(EVERYBODY, n - 6)]; return { n, name, line, rules: ruleCopy(n), faces: n > 1 ? SEATS.map((w) => ({ who: castFor(n)[w], name: NAMES[castFor(n)[w]] })) : null }; }
 
 // ---- after a loss: the plain fact first, and only later the way it feels ------------------------------------------------------
 const LOSS = {

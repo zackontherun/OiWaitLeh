@@ -137,7 +137,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     shaft.uniforms.uLightK.value = (inLoss ? .55 : 1) * lit; if (inLoss) shaft.uniforms.uTint.value.set(.55, .85, 1); else shaft.uniforms.uTint.value.set(.72, 1, .84);
     const sy = moving ? 1.33 - ((shaft.uniforms.uY.value % 3) + 3) % 3 : 9, stripY = sy < -1.5 ? sy + 3 : sy, strip = moving && !still ? clamp(st.shaftV * .6) * lit : 0;
     // landing: the tubes sink and come back; the light from somebody's flat does not
-    const k = light(st.storey, vm.dark, t, still), lu = lvl1 ? lvl.uniforms : land.uniforms, look = LOOK[st.storey] || LOOK[1], dip = clamp(vm.dip || 0); U.uOpen.value = open;
+    const k = light(st.storey, vm.dark, t, still, vm.night), lu = lvl1 ? lvl.uniforms : land.uniforms, look = LOOK[st.storey] || LOOK[1], dip = clamp(vm.dip || 0); U.uOpen.value = open;
     for (const [n, d] of [['T', .975], ['S', .94], ['R', .955], ['W', .30], ['N', 0]]) for (let i = 0; i < 3; i++) k[n][i] *= (1 - d * dip) * lit;
     if (lvl1) { v(lu.kT, [1, 1, 1], 1.4 / SCALE[0]); v(lu.kC, cK); lu.uRefl.value = .35; } else { v(lu.kT, k.T); v(lu.kR, k.R); v(lu.kW, k.W); v(lu.kN, k.N); v(lu.kS, k.S); v(lu.kC, cK); lu.uRefl.value = 1; }
     if (look.drip && !still) { st.dripT += dt; if (st.dripT > 3.1) st.dripT -= 3.1; const a = st.dripT - .72; lu.uDrip.value.set(look.drip[0], look.drip[1], a, 0); drop.visible = !moving && a < 0 && a > -.72; drop.position.set(look.drip[0], 2.58 - 4.9 * (a + .72) ** 2, look.drip[1]); } else { lu.uDrip.value.z = -1; drop.visible = false; }
@@ -152,7 +152,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     // button and panel
     const pu = panelM.uniforms; pu.uDown.value = st.press; pu.uLit.value = ring; pu.uRed.value = follow(pu.uRed.value, vm.button.red ? 1 : 0, 14, dt); v(pu.kK, cK.map((c) => Math.max(c, .035 * st.cd * lit)));
     // a slam: the lift jumps once and the light drops once. Not for anyone who asked for less
-    const slam = !!vm.scare && vm.scare.kind === 'slam' && vm.scare.mode !== 'inside'; if (slam && !st.wasSlam && !still && !hush.soft) st.slam = 0; st.wasSlam = slam; st.slam += dt; const hit = Math.exp(-st.slam * 7.5), drop_ = 1 - .80 * clamp(1.25 - st.slam / .34);
+    const slam = !!vm.scare && ((vm.scare.kind === 'slam' && vm.scare.mode !== 'inside') || (vm.scare.kind === 'glass' && vm.scare.t >= vm.scare.at)); if (slam && !st.wasSlam && !still && !hush.soft) st.slam = 0; st.wasSlam = slam; st.slam += dt; const hit = Math.exp(-st.slam * 7.5), drop_ = 1 - .80 * clamp(1.25 - st.slam / .34);
     // lens
     const wantPanel = shot === 'title' || shot === 'epilogue' || shot === 'evidence' ? 1 : 0; st.panel = first ? wantPanel : follow(st.panel, wantPanel, still ? 30 : 4.2, dt); let s = title ? L.title.s : L.s, cy = title ? L.title.cy : L.cy, cx = L.cx, z = title ? 6 : L.D, x = 0, y = 1.42, fade = 1;
     if (inLoss && !still) s *= 1 + .10 * ease(f.t / 5);

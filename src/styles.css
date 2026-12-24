@@ -102,8 +102,11 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 .rest svg { display: block; width: 20px; height: 20px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 2px; } .rest .u { stroke: rgba(0, 0, 0, .75); stroke-width: 5px; }
 .rest:active { opacity: 1 !important; }
 .card { left: 24px; right: 24px; top: calc(var(--ht) + (var(--pt) - var(--ht)) * .42); transform: translateY(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+.card { background: rgba(8, 10, 9, .74); padding: 16px 12px 14px; max-width: 400px; margin: 0 auto; } .beside .card { padding: 14px; } .beside .faces { gap: 2px; justify-content: flex-start; }
 .card.on { opacity: 1; transition-duration: .4s; }
 .card small { display: block; font-size: 16px; } .card b { display: block; font-weight: inherit; font-size: 32px; line-height: 1.2; margin: 2px 0 12px; } .card p { font-size: 18px; }
+.faces { display: flex; align-items: flex-start; justify-content: center; gap: 10px; margin: 0 0 14px; padding: 0; } .faces li { flex: 0 1 68px; min-width: 0; font-size: 13px; line-height: 1.2; list-style: none; }
+.faces img { display: block; width: 100%; max-width: 64px; aspect-ratio: 64 / 76; box-sizing: border-box; margin: 0 auto 5px; object-fit: cover; background: #1a1c1a; border: 2px solid #d9d4c4; border-bottom-width: 8px; opacity: 0; } .faces .on img { opacity: 1; }
 
 /* ---- after ---- */
 .line { font-size: 23px; line-height: 1.3; text-align: center; text-wrap: balance; }

@@ -2,7 +2,7 @@
 // Before anything loud the building stops: `bed` is how much of it is left, 0..1. What the dead do goes round that, on its own way out.
 import { SLOTS } from '../../shared/plan.js';
 import { TUNING } from '../engine.js';
-import { RUSH } from '../ghosts/attack.js';
+import { RUSH, ROOF } from '../ghosts/attack.js';
 
 const VOICE = { rajan: ['run_m', .96], sim: ['run_m', 1.04], goh: ['run_f', .95], nurul: ['run_f', 1.1] };
 const PHRASE = [0.75, 4.33, 7.31], HUSHED = [0.62, 3.44, 5.86];           // where a sob begins in d:weep and in d:near
@@ -54,6 +54,12 @@ export function createDead(A) {
     if (c.kind === 'extra' || (c.kind === 'slam' && c.mode === 'inside')) [1.5, 2.9].forEach((at) => at < D - 1.6 && near('d:near', -21, { at, p: -p, from: HUSHED[at > 2 ? 1 : 0], len: .9 }));      // the same breath in both, so that it tells you nothing
     if (c.kind === 'extra') { drop(0, D - .4); car('d:sag', -8 + soft); if (!gentle()) near('m:close', -9, { at: 0.12, p: -p }); }
     if (c.kind === 'ajar') { drop(0.12, D); near('d:drag', -14 + soft, { at: .3, rate: .5, p: 0 }); near('d:near', -15 + soft, { at: 2.3, p: 0, from: HUSHED[2], len: 1.6 }); car('meet', -10 + soft, { at: D - .2 }); }
+    if (c.kind === 'faces') { drop(0, D - .5); car('d:sag', -8 + soft); if (!gentle()) near('m:neck', -15, { at: 1.15, p: -p }); }                      // nobody says anything. One neck, turning
+    if (c.kind === 'roof') { drop(.10, D); const four = [-.5, -.1, .3, 0]; ROOF.forEach((at, i) => near('knock', (i < 4 ? -9 + i : -6) + soft, { at, rate: i < 4 ? .42 : .74, p: i < 4 ? four[i] : 0, wander: .02 })); [0, 1, 2, 3].forEach((i) => near('d:drag', -22 + soft, { at: ROOF[i] + .18, rate: .6, p: four[i] })); }
+    if (c.kind === 'glass') {                                                                                                  // nothing, for longer than you would like. Then both hands
+      drop(0, D + .3); near('d:brush', -22, { at: .9, p }); if (!gentle()) { hit('m:bang', 2, { to: bus().fright, at: c.at, wander: 0 }); hit('m:bang', -6, { to: bus().fright, at: c.at + .16, wander: 0, rate: 1.18 }); } else near('knock', -12, { at: c.at, p });
+      near('d:near', -10 + soft, { at: c.at + .55, p, from: HUSHED[1], len: 1.5 }); near('d:nail', -12 + soft, { at: c.at + .9, p }); near('d:drag', -11 + soft, { at: c.at + 1.05, p, rate: .7 });
+    }
     if (c.kind === 'slam') {
       owed = 0;
       drop(0, D + 0.4); if (c.mode === 'inside') { car('d:sag', -8); if (!gentle()) { near('m:close', -9, { at: 0.12, p: -p }); near('m:neck', -8, { at: c.at - 0.44 }); } run(c.who, c.at); }

@@ -69,7 +69,7 @@ test('change your mind: somebody standing shut out walks in when the doors come 
   assert.ok(seen); assert.ok(Math.abs(r.vm.people[0].d - 0.55) < 0.05); assert.equal(r.vm.people[0].look, 'you'); r.press(); r.tick(2.5); assert.ok(r.drain().some((e) => e.type === 'cross'));
 });
 test('the same thumb on a night played well: every ghost, scare and light the same at any frame rate', () => {
-  for (const opts of [{ ride: 1, seed: 7 }, { ride: 2, seed: 4 }, { ride: 3, seed: 2 }, { ride: 5, seed: 8 }, { ride: 6, seed: 3 }]) {
+  for (const opts of [{ ride: 1, seed: 7 }, { ride: 2, seed: 4 }, { ride: 3, seed: 5 }, { ride: 5, seed: 9 }, { ride: 6, seed: 3 }]) {
     const p = play(opts, solve, { latency: 0.35 }), script = p.thumb, j = rng(3), base = run(opts, script, 100, () => 1 / 120), strip = (x) => JSON.stringify(x.vm) + names(x).join();
     assert.ok(base.has('scare') > 1 && base.has('cross') > 2, JSON.stringify([opts, base.has('scare'), base.has('cross')])); for (const f of [() => 1 / 30, () => 1 / 60, () => 0.002 + j() * 0.09]) assert.equal(strip(run(opts, script, 100, f)), strip(base));
   }

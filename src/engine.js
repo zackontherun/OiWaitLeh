@@ -34,13 +34,15 @@ export const TUNING = {
   // The Pontianak. `strides` dips from the far end to the sill, one every `every` s, the first dark at `first`. spare: seconds after a racing neighbour is in during which letting go still keeps her out. tooLate: how long after her a slow one would arrive
   pontianak: { from: 9.2, first: 2.0, every: [1.7, 1.55], soonest: 1.2, strides: [6, 5], spare: [1.9, 1.25], tooLate: 1.5, near: 2 },
   // The tall one. Seconds of thumb from standing to face to face; eases back at a third of that. It shows in the doorway from `near`, and `spare` is what a late, brief hold leaves
-  tall: { full: [3.0, 2.4], back: 1 / 3, near: 0.33, sill: 0.7, d: 2.3, spare: 1.2 },
+  tall: { full: [3.6, 2.4], back: 1 / 3, near: 0.33, sill: 0.7, d: 2.3, spare: 1.2 },
   glimpse: { d: 10.5, dip: 4.6 },
   alone: { omenAfter: 2, takenAfter: 3, rise: 2.6, fade: 1.6, rest: 0.72, taken: 2.1 },   // stops (0 is the first); seconds into the leg when she is there
   scare: {                   // dur: seconds. at: seconds after the doors meet. rest: how long the lift waits before it goes
     stare: { dur: 2.2, at: 0.05, rest: 0.9, level: 1 }, scratch: { dur: 2.2, at: 0.6, rest: 1.7, level: 2 }, follow: { dur: 2.5, at: 0.6, rest: 0.6, level: 2 }, slam: { dur: 2.1, inside: 6.1, at: 1.7, rest: 0.45, level: 3 },
     // Two that never touch you. `extra` begins exactly like the slam from inside, and nothing happens. `ajar`: the doors part a hand's width between floors
     extra: { dur: 6.1, at: 1.2, rest: 0.45, level: 2 }, ajar: { dur: 5.4, at: 1.0, rest: 0.45, level: 2 },
+    // `faces`: everybody aboard has turned to look at you. `roof`: steps on top of the lift. `glass`, the loud one: it comes back to the shut doors, and the lift has not gone yet
+    faces: { dur: 5.2, at: 1.4, rest: 0.45, level: 2 }, roof: { dur: 6.6, at: 1.2, rest: 0.45, level: 2 }, glass: { dur: 5.2, at: 0.4, rest: 5.8, level: 3 },
     fingers: { from: 0.35, to: 0.02, reach: 2.8, level: 2 }, hush: 0.5, gap: 0.62,        // hush: silence after a scare before anybody speaks
   },
   unease: { night: [0.04, 0.16, 0.28, 0.4, 0.52, 0.6], down: 0.36, deck: 0.35 },
@@ -291,16 +293,16 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   // ---- after you have said no -------------------------------------------------------------------------------------------------
   function frighten(kind, who, dur = T.scare[kind].dur, mode = null) {      // a slam comes one of two ways: 'gap', through the doors, or 'inside', where it already is
     if (kind === 'slam') { mode ||= 'gap'; }
-    const at = kind !== 'slam' ? 0 : mode === 'inside' ? 3.4 + 0.4 * ((s.scare.slams * 3 + night * 5 + s.stop * 3) % 4) : T.scare.gap; if (mode === 'inside') dur = at + 1.5;                // at: when it moves. Never the same wait twice running
+    const at = kind === 'glass' ? 2.2 + 0.35 * ((night * 2 + s.stop) % 4) : kind !== 'slam' ? 0 : mode === 'inside' ? 3.4 + 0.4 * ((s.scare.slams * 3 + night * 5 + s.stop * 3) % 4) : T.scare.gap; if (mode === 'inside') dur = at + 1.5;                // at: when it moves. Never the same wait twice running
     vm.scare = { kind, who, mode, at, t: 0, dur, side: who === 'tall' ? -1 : SLOTS[who] ? (SLOTS[who].x > 0 ? -1 : 1) : 1, level: T.scare[kind].level };     // the glass on the side its original does not hide
-    if (kind !== 'slam' || s.scare.last !== 'follow') s.scare.met++; s.scare.last = kind; if (kind === 'slam') s.scare.slams++; if (kind === 'follow') s.scare.big = true;
+    if (kind !== 'slam' || s.scare.last !== 'follow') s.scare.met++; s.scare.last = kind; if (T.scare[kind].level === 3) s.scare.slams++; if (kind === 'roof') for (const p of inside()) p.look = 'up'; if (kind === 'follow') s.scare.big = true;
     emit('scare', { kind, who, level: vm.scare.level });
   }
   function reach() {                                              // the doors are nearly shut, and something is not finished
     const F = T.scare.fingers, p = vm.people.filter((q) => outside(q) && bodies.get(q.id).c.copy && q.d < F.reach).sort((a, b) => a.d - b.d)[0], tall = vm.ghost && vm.ghost.kind === 'tall';
     if (p || tall) { haunt = null; frighten('fingers', p ? p.who : 'tall', (vm.door.open - F.to) * CLOSE); }
   }
-  function fright() { const c = vm.scare; if (c && (c.t += H) >= c.dur) { vm.scare = null; if (c.kind === 'follow') frighten('slam', c.who, undefined, 'inside'); } }
+  function fright() { const c = vm.scare; if (c && (c.t += H) >= c.dur) { vm.scare = null; if (c.kind === 'roof') for (const p of inside()) if (p.look === 'up') p.look = null; } }
 
   // ---- everyone in the cabin ------------------------------------------------------------------------------------------------
   function cabin() {
@@ -348,7 +350,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     coming = []; if (pale()) mood('left');
     const calm = night === 1 && s.stop === 5 && refused, who = haunt === 'scratch' || !near ? (vm.ghost && vm.ghost.kind === 'pontianak' ? 'pontianak' : null) : near.who;
     const S = !haunt || haunt === 'fingers' || !who ? null : { kind: haunt, who, ...T.scare[haunt], ...(lunged ? { at: 0.12 } : {}) }; haunt = null;
-    if (S && S.kind === 'slam') { S.mode = !lunged && (night === 1 || roll(s) < 0.6) ? 'inside' : 'gap'; if (S.mode === 'inside') S.dur = T.scare.slam.inside; }
+    if (S && S.kind === 'slam') { S.mode = 'gap'; }
     if (refused && near && !S && !lunged && !calm) { const p = person(refused.id); if (p) say(p, 'shut', 'out'); }              // it has something to say about that, through the doors
     if (!s.aboard.length && s.stop === T.alone.omenAfter) { s.omen = true; emit('omen'); }
     const taken = !s.aboard.length && s.stop >= T.alone.takenAfter;
@@ -362,7 +364,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       else if (own && (night === 1 || (night > 5 && (vm.stop + s.seed) % 2 === 0))) lines.push([own.id, 'inside.after', own.who]);
       else if ((!own || night < 6) && pick && vm.stop < 5 && !lines.length) lines.push([pick.id, 'inside.small', null]);
     }
-    const rest = S ? S.rest : T.time.rest, till = S ? S.at + S.dur + (S.kind === 'follow' ? T.scare.slam.inside : 0) : 0, speak = Math.max(T.time.first, till ? till + T.scare.hush : 0);
+    const rest = S ? S.rest : T.time.rest, till = S ? S.at + S.dur : 0, speak = Math.max(T.time.first, till ? till + T.scare.hush : 0);
     const len = Math.max(s.stop === 5 ? T.time.travelLast : (lines.length ? T.time.travelTalk : T.time.travel)[night > 1 ? 1 : 0], (lines.length ? speak + T.time.line + (lines.length - 1) * T.time.speech : till + 0.7) - rest);
     legs = { from: vm.storey, w: s.world, lines, len, rest, off: false, scare: S, speak, taken, quick: S && S.kind === 'follow' ? 0.62 : 1, u: 0, x: null };
     if (!taken && !s.omen && !(night === 1 && s.stop === 1) && !calm) { const x = between(s, !!S); if (x) { legs.x = { ...x, t: S ? -till : 0, held: 0, dark: 0, step: 0, said: 0, stage: '' }; legs.lines = legs.lines.slice(-1); } }

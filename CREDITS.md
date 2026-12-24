@@ -22,3 +22,6 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 ## New in 3.0.0
 - Mrs Devi, Wei Jun, Mr Tan, Kak Yati and the pale woman: MakeHuman base mesh and targets (CC0), then resculpted, dressed and painted by `blender/people/` as the first four were.
 - `tools-audio/maul.py`: the screams, the bang and the breath are synthesised by that script. No recordings.
+
+## New in 3.1.0
+- `assets/faces/`: the four photos on each night's card are this project's own renders of its own characters.

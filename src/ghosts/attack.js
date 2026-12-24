@@ -6,24 +6,28 @@ import { clamp, lerp, ease } from './kit.js';
 import { longHair } from './hair.js';
 const REST = () => ({ on: false, lights: 1, gap: 0, lamp: null, roll: 0, zoom: 1, push: 0, black: 0, run: false });
 export const RUSH = { copy: 4.55, ghost: 1.55, hold: .95 };            // seconds into each at which it reaches you. The sound is cut to these
+export const ROOF = [.7, 1.65, 2.6, 3.55, 5.0, 5.35, 5.7];                    // four steps across, a stop above you, and three knocks
 const HER = new Set(['pontianak', 'alone', 'tall']);
 
 export function createAttack({ THREE, people }) {
   const to = new THREE.Vector3(), out = REST(); let who = null, cam = 6, lens = { x: 0, y: 0 };
-  const away = () => { if (who) { people.pose(who, null); who = null; } };
+  const away = () => { if (who) { const p = people.pose(who, null); if (p) p.uniforms.uPane.value = 0; who = null; } };
+  const halo = (p, h) => { const H = p.uniforms.uHalo.value; h ? H.set(h.x, h.y, h.z, h.r) : H.set(0, 0, 0, 0); };
   // stand them so that the head is exactly there, whatever the body has to do about it
   function put(name, x, y, z, o) {
     if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true }); if (!p) return false;
     if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
-    p.p.wrong = o.wrong; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
-    p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; return true;
+    p.p.wrong = o.wrong; p.p.shape = o.shape ?? 1; p.p.mouth = o.mouth; p.p.slack = o.reach ? 0 : 1; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
+    p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; halo(p, o.halo); p.uniforms.uPane.value = o.pane || 0; return true;
   }
-  // t: seconds from the start of the run. It covers the lift in an eighth of a second, stops so that you have to look at it, and then comes the rest of the way
+  // t: seconds from the start of the run. It covers the lift in an eighth of a second and stops so that you have to look at it. Then the light finds the other eye.
+  // No grin and nothing below the jaw: one side of a face, a mouth that has come open too far, and the dark it is standing in
   function run(name, t, from, side) {
-    const k = ease(clamp(t / .13)), last = ease(clamp((t - .56) / .12)), D = lerp(lerp(1.12, .98, clamp(t / .56)), .33, last), j = t > .08 ? .7 + .6 * last : 0, z = lerp(from.z, cam - D, k), mx = lens.x * D, my = 1.42 + lens.y * D;
-    const x = lerp(from.x, mx, k) + j * .008 * D * Math.sin(t * 91), y = lerp(from.y, my, k) + j * .007 * D * Math.sin(t * 73 + 1);
-    out.on = put(name, x, y, z, { wrong: 1, reach: ease(clamp(t / .1)), shake: j, gape: .7 * last, face: lerp(from.face || 0, 0, k), tilt: side * .16 * k + j * .05 * Math.sin(t * 57), pitch: .10 * k, dim: .15 }) || out.on;
-    out.lamp = { x: side * -.22, y: my - .16, z: cam - D + .36, k: lerp(.34, .20, last) * clamp(t / .05), warm: 0 }; out.roll = side * .10 * ease(clamp(t / .18)) + .02 * Math.sin(t * 63) * Math.exp(-t * 3); out.zoom = 1 + .10 * k; out.lights = .10; out.run = true;
+    const k = ease(clamp(t / .13)), last = ease(clamp((t - .56) / .10)), D = lerp(lerp(1.02, .92, clamp(t / .56)), .60, last), j = t > .08 ? .5 + .7 * last : 0, z = lerp(from.z, cam - D, k), mx = lens.x * D - side * .035 * k, my = 1.42 + lens.y * D + .02 * k;
+    const x = lerp(from.x, mx, k) + j * .006 * D * Math.sin(t * 91), y = lerp(from.y, my, k) + j * .005 * D * Math.sin(t * 73 + 1);
+    out.on = put(name, x, y, z, { wrong: 1, shape: .30, mouth: -.6, reach: ease(clamp(t / .1)) * (1 - last), shake: j, gape: .12 + .75 * last, face: lerp(from.face || 0, side * -.16, k), tilt: side * .20 * k + j * .04 * Math.sin(t * 57), pitch: .12 * k, dim: .05,
+      halo: { x: x + side * lerp(.055, .02, last), y: y - lerp(.005, .02, last), z: z + .06, r: lerp(.125, .135, last) } }) || out.on;
+    out.lamp = { x: x + side * .20, y: my - .20, z: cam - D + .30, k: lerp(.36, .24, last) * clamp(t / .05), warm: 0 }; out.roll = side * .08 * ease(clamp(t / .18)) + .015 * Math.sin(t * 63) * Math.exp(-t * 3); out.zoom = 1 + .06 * k; out.lights = .04; out.run = true;
   }
   return { get out() { return out; }, update(vm, dt, { still = false, soft = false, view = null } = {}) {
     Object.assign(out, REST()); if (view) { cam = view.z; lens = view; } const s = vm.scare, l = vm.phase === 'loss' ? vm.loss : null, gentle = still || soft;
@@ -45,8 +49,20 @@ export function createAttack({ THREE, people }) {
     // The doors part by themselves where there is no floor. A hand's width of black, and after a while you see that it is not all black
     if (s && s.kind === 'ajar') {
       const name = HER.has(s.who) ? 'her' : s.who, open = ease(clamp((s.t - .3) / 1.3)) * (1 - ease(clamp((s.t - s.dur + 1) / .85))), a = ease(clamp((s.t - 2.2) / 1.5)) * open; out.gap = .20 * open; out.lights = lerp(1, .12, open);
-      out.on = put(name, .02, 1.42 , lerp(-.5, -.03, a), { wrong: 1, dim: .3, tilt: .07 * a }); out.lamp = { x: .03, y: 1.2, z: .8, k: .8 * a, warm: 0 }; if (!still) out.zoom = 1 + .12 * open; return out;
+      out.on = put(name, .02, 1.42 , lerp(-.5, -.03, a), { wrong: 1, shape: .45, mouth: -.3, dim: .3, tilt: .07 * a }); out.lamp = { x: .03, y: 1.2, z: .8, k: .8 * a, warm: 0 }; if (!still) out.zoom = 1 + .12 * open; return out;
     }
+    // It comes back. The doors are shut, the lift has not moved, and for a while the glass is only glass
+    if (s && s.kind === 'glass') {
+      const name = HER.has(s.who) ? 'her' : s.who, side = s.side || 1, t = s.t - s.at, end = s.dur - .5; out.lights = lerp(1, .42, ease(clamp(s.t / 1.2)));
+      if (t < 0) { if (!still) out.zoom = 1 + .10 * ease(clamp(s.t / s.at)); return away(), out; }
+      const gone = clamp((s.t - end) / .08), hit = Math.exp(-t * 6); if (gone >= 1) { away(); out.lights = ease(clamp((s.t - end - .2) / .3)); return out; }
+      out.lights = .16 * (1 - gone); out.zoom = still ? 1 : 1.10 + .12 * clamp(t / 1.6) + .03 * hit; out.roll = still ? 0 : side * .012 * hit * Math.sin(t * 70);
+      out.on = put(name, side * .262, 1.42 - .012 * t, lerp(-.05, .10, ease(clamp(t / .07))), { wrong: 1, shape: .30, mouth: -.6, gape: .1 + .6 * ease(clamp((t - .7) / .9)), reach: gentle ? 0 : 1, face: side * -.12, tilt: side * .10 * ease(clamp((t - .4) / 1.4)), dim: .2, pane: 1 }); out.lamp = { x: side * .10, y: 1.25, z: .75, k: (gentle ? .35 : .85) * (1 - gone), warm: 0 }; return out;
+    }
+    // Somebody is walking about on top of the lift. The light shows you where
+    if (s && s.kind === 'roof') { let d = 0; for (const at of ROOF.slice(0, 4)) d = Math.max(d, clamp((s.t - at) / .05) * Math.exp(-Math.max(0, s.t - at) * 3.2)); out.lights = (1 - .78 * d) * lerp(1, .62, ease(clamp(s.t / .8)) * (1 - ease(clamp((s.t - s.dur + .7) / .6)))); return away(), out; }
+    // The light goes, and comes back low, and everybody you were kind to has turned round
+    if (s && s.kind === 'faces') { const end = s.dur - .9; out.lights = s.t < .9 ? 1 - ease(clamp(s.t / (gentle ? .6 : .06))) : s.t < end ? .26 * ease(clamp((s.t - .9) / .7)) : s.t < end + .45 ? .26 * (1 - clamp((s.t - end) / .08)) : ease(clamp((s.t - end - .45) / .4)); out.lamp = s.t > .9 && s.t < end ? { x: 0, y: 1.1, z: 4.4, k: .16 * ease(clamp((s.t - 1.4) / 1.2)), warm: 1 } : null; return away(), out; }
     if (s && s.kind === 'slam') {
       const name = HER.has(s.who) ? 'her' : s.who, side = s.side || 1, inside = s.mode === 'inside', at = s.at, t = s.t - at;
       if (t > RUSH.hold) { away(); out.black = 1 - ease(clamp((t - RUSH.hold - .22) / .3)); out.lights = 1 - out.black; return out; }

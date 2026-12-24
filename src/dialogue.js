@@ -5,10 +5,10 @@ export const NAMES = { goh: 'Mdm Goh', rajan: 'Mr Rajan', sim: 'Uncle Sim', nuru
 
 // ---- calling from the landing. One line per person per ride, whoever, or whatever, is saying it. ----
 export const CALL = {
-  goh: { first: ['Wait ah.'], back: ['Wah, you again.'], back2: ['Third time already, ah.'] },
-  rajan: { first: ['Hold the lift, please.', 'Sorry, one minute.', 'Hold, please.'], back: ['Eh, same lift.', 'It’s me again.'], back2: ['Please. It’s heavy.'] },
-  sim: { first: ['Hold ah. Hold.', 'Slowly, slowly. Coming.', 'Eh, wait for me.'], back: ['Aiyo. So many steps.', 'You left without me.'], back2: ['My plants also tired.'] },
-  nurul: { first: ['Sorry, sorry! Wait!', 'Wait, I’m coming!', 'One second!'], back: ['Okay. I ran.', 'Hi. Me again.'], back2: ['The ice is melting already.'] },
+  goh: { first: ['Wait ah.', 'Eh, hold for me.', 'Wait, wait. My wheel.', 'Lift! Wait ah.', 'Slowly close, ah.', 'Coming, coming.'], back: ['Wah, you again.'], back2: ['Third time already, ah.'] },
+  rajan: { first: ['Hold the lift, please.', 'Sorry, one minute.', 'Hold, please.', 'Wait, I’m coming in.', 'One more, one more.', 'Boss, hold ah.'], back: ['Eh, same lift.', 'It’s me again.'], back2: ['Please. It’s heavy.'] },
+  sim: { first: ['Hold ah. Hold.', 'Slowly, slowly. Coming.', 'Eh, wait for me.', 'Old man coming, ah.', 'Don’t close. Don’t close.', 'Wait, my plant.'], back: ['Aiyo. So many steps.', 'You left without me.'], back2: ['My plants also tired.'] },
+  nurul: { first: ['Sorry, sorry! Wait!', 'Wait, I’m coming!', 'One second!', 'Hold it, hold it!', 'Eh, wait! Please!', 'Don’t close first!'], back: ['Okay. I ran.', 'Hi. Me again.'], back2: ['The ice is melting already.'] },
 };
 
 // ---- stepping in ----

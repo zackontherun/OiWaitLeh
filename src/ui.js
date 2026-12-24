@@ -274,7 +274,8 @@ export function createUI(root, H) {
   // ---- the night, named over the shut doors ----
   let cardT = -1, cardFor = 0;
   function call() {
-    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 4.0 : CARD;
+    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.faces) { const row = el('ul', 'faces', card); for (const f of x.faces) { const li = el('li', '', row); el('span', '', li, f.name); if (H.assets) Promise.resolve(H.assets('faces/' + f.who + '.webp')).then((im) => { im.alt = ''; li.prepend(im); li.classList.add('on'); }).catch(() => {}); } }
+    if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 4.0 : CARD;
     cardT = 0; hush = HUSH; root.dataset.card = ''; void card.offsetWidth; card.classList.add('on'); live.textContent = `${SAY.night(n)}. ${x.name}. ${(x.rules && x.rules.length ? x.rules.join(' ') : x.line) || ''}`;
   }
   function unname() { cardT = -1; card.classList.remove('on'); delete root.dataset.card; }
@@ -315,6 +316,7 @@ export function createUI(root, H) {
   const dark = () => { const last = enIn.lastElementChild; if (last) root.style.setProperty('--tb', Math.round(last.offsetTop + last.offsetHeight + enIn.offsetTop) + 'px'); };      // how far down the ending's words reach
 
   // ---- teaching: one line, about what the thumb is doing now ----
+  const PRESSING = /^(red|tall|pontianak)$/;                      // these are about the thing in front of you: they show at once, and go when it goes
   const lesson = {
     key: null, text: '', down: false, t: 0, warn: false, let: false, age: 0,
     stop() { this.key = null; this.warn = this.let = this.down = false; ring.classList.remove('teach'); },
@@ -330,7 +332,7 @@ export function createUI(root, H) {
       if (!this.down) setCue(...split(this.text));
     },
     up(short) { this.down = false; if (this.let) { this.let = false; this.stop(); return setCue(''); } if (this.key === 'hold') { this.warn = short; this.draw(); } },
-    tick(dt) { this.age += dt; if (this.key === 'hold' && vmNow && vmNow.phase === 'travel') { this.stop(); setCue(''); } if (this.down) { this.t += dt; if (this.key === 'hold') this.draw(); } if (this.key === 'goal' && this.age > 5) { this.stop(); setCue(''); } if (this.let && vmNow && !vmNow.door.held) { this.stop(); setCue(''); } },
+    tick(dt) { this.age += dt; if (this.key === 'hold' && vmNow && vmNow.phase === 'travel') { this.stop(); setCue(''); } if (this.down) { this.t += dt; if (this.key === 'hold') this.draw(); } if (PRESSING.test(this.key) && (this.age > (this.key === 'red' ? 4 : 5.5) || (vmNow && (vmNow.phase !== 'stop' || (this.key === 'red' && !vmNow.button.red))))) { this.stop(); setCue(''); } if (this.key === 'goal' && this.age > 5) { this.stop(); setCue(''); } if (this.let && vmNow && !vmNow.door.held) { this.stop(); setCue(''); } },
   };
   const split = (t) => { const m = /^(.+?[.!?])\s+(.+)$/.exec(t); return m ? (slim ? [m[1]] : [m[1], m[2]]) : [t]; };       // where one line fits, the second half is taught when it is needed
 
@@ -343,11 +345,12 @@ export function createUI(root, H) {
     queue.push({ id: c.id, who, text: c.text, out, at: typeof c.at === 'function' ? c.at : () => c.at, left: Math.max(1.2, c.dur || 1.2 + c.text.length * 0.055), age: 0, wait: 0 });
     live.textContent = `${who}: ${c.text}`; captions(0);
   }
-  function under() { cue.classList.toggle('under', name === 'ride' && (cardT >= 0 || (slim && !beside && caps.length > 0))); }
+  function under() { cue.classList.toggle('under', name === 'ride' && (cardT >= 0 || (slim && !beside && caps.length > 0 && !PRESSING.test(lesson.key)))); }
   const span = () => (beside ? { x0: W / 2 + L.button.r * 4.17 + 16, x1: W - 16 } : { x0: Math.max(14, W / 2 - 330), x1: Math.min(W - 14, W / 2 + 330) });
   function measure(c) {
     const { x0, x1 } = span(), s = c.n.style, one = slim && !beside; s.fontSize = ''; s.whiteSpace = one ? 'nowrap' : ''; s.maxWidth = one ? 'none' : Math.min(x1 - x0, 460) + 'px';
-    if (one) for (let f = parseFloat(getComputedStyle(c.n).fontSize); c.n.offsetWidth > x1 - x0 && f > 13; ) s.fontSize = (f -= 0.5) + 'px';
+    if (one) for (let f = parseFloat(getComputedStyle(c.n).fontSize); c.n.offsetWidth > x1 - x0 && f > 14.5; ) s.fontSize = (f -= 0.5) + 'px';
+    if (one && c.n.offsetWidth > x1 - x0) { s.whiteSpace = ''; s.maxWidth = x1 - x0 + 'px'; }                      // a long line takes two rather than run off the glass
     c.w = c.n.offsetWidth; c.h = c.n.offsetHeight;
   }
   const taught = () => (cue.classList.contains('on') && !cue.classList.contains('under') && !beside ? cue.offsetHeight + 2 : 0);
@@ -357,7 +360,7 @@ export function createUI(root, H) {
     for (const c of queue) c.wait += dt; queue = queue.filter((c) => c.wait < 2.6);
     while (queue.length && cardT < 0) {
       const c = queue[0], same = caps.find((o) => o.id === c.id), last = caps[caps.length - 1];
-      if (slim && ((lesson.let && c.wait < 1.6) || (last && last.age < 1.1 && !same))) break;                // what the thumb must do now comes first; and whoever is speaking gets a second to be read
+      if (slim && (((lesson.let || (!beside && PRESSING.test(lesson.key))) && c.wait < 1.6) || (last && last.age < 1.1 && !same))) break;                // what the thumb must do now comes first; and whoever is speaking gets a second to be read
       queue.shift(); const n = c.n = el('div', 'cap ' + (c.out ? 'out' : 'in'), capBox); if (c.who) el('b', '', n, c.who); el('span', '', n, c.text); measure(c);
       const drop1 = (o) => { o.n.remove(); caps.splice(caps.indexOf(o), 1); }; if (same) drop1(same);
       let room = slim && !beside ? c.h : S.h + (beside ? 60 : 6) - taught(); while (caps.length && (caps.length > 1 || caps.reduce((a, o) => a + o.h + 2, c.h) > room)) drop1(caps[0]);      // the old line goes at once: two never fade through each other

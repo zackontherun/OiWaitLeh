@@ -152,7 +152,7 @@ function first(s, T) {
       return who ? { kind: 'tail', cast: sides(real(s, 'nurul'), copy(who, again > 1 ? 'stairs' : 'corridor', { gap: T.gap.tail[0] })), scare: s.scare.met ? 'fingers' : 'extra' } : { kind: 'new', cast: [real(s, 'nurul')] };
     }
     default: {
-      if (!left.length) { const w = ['sim', 'rajan', 'nurul'][again % 3]; return { kind: again % 2 ? 'stairs' : 'copy', cast: [copy(w, again % 2 ? 'stairs' : 'corridor')], signal: voice(s, w, true), grace: seeAll, scare: spent ? null : 'slam' }; }
+      if (!left.length) { const w = ['sim', 'rajan', 'nurul'][again % 3]; return { kind: again % 2 ? 'stairs' : 'copy', cast: [copy(w, again % 2 ? 'stairs' : 'corridor')], signal: voice(s, w, true), grace: seeAll, scare: spent ? null : 'glass' }; }
       if (left.length === 1) return { kind: 'back', cast: [real(s, left[0])], signal: voice(s, left[0]) };
       return { kind: 'pair', cast: sides(real(s, left[0]), real(s, left[1], { gap: 1.8 })), signal: voice(s, left[0]) };
     }
@@ -229,15 +229,18 @@ function plan(s, T) {
 }
 
 // ---- what you see after you have said no ----------------------------------------------------------------------------------
-// Most of the time, something quiet, or nothing. Never the same twice running, and never loud on the first refusal. One slam a night;
-// from the fourth night, one night in four has none at all, so that it cannot be waited for.
-const POOL = { copy: { stare: 3, fingers: 3, extra: 4, ajar: 3, follow: 2, slam: 2 }, pontianak: { scratch: 4, stare: 1, slam: 2 }, tall: { fingers: 1 } };
-const LOUD = { follow: 1, slam: 1 };
+// Most of the time, something quiet, or nothing. Every night has its own few, so that last night's trick is not tonight's. Only `glass` is loud, only some
+// nights have it, and it stays outside: you were right to shut the door. What runs at you comes for a wrong answer, a very late thumb, or the end.
+const SHOW = { 1: ['extra', 'fingers', 'glass'], 2: ['ajar', 'fingers', 'glass'], 3: ['roof', 'stare', 'fingers'], 4: ['faces', 'ajar', 'glass'], 5: ['extra', 'roof', 'stare'] };
+const LATER = [['faces', 'follow', 'fingers'], ['glass', 'roof', 'ajar'], ['extra', 'stare', 'faces'], ['glass', 'follow', 'roof']];
+export const showFor = (ride) => SHOW[ride] || LATER[(ride - 6) % LATER.length];
+const LOUD = { glass: 1 };
 export function chooseScare(s, x) {
   const by = x.cast.some((c) => c.copy) ? 'copy' : x.ghost && x.ghost.kind !== 'glimpse' ? x.ghost.kind : null, m = s.scare;
   if (!by || (!s.aboard.length && s.stop > 1)) return null;
-  const pool = { ...POOL[by], ...(x.kind === 'pcopy' ? { scratch: 3 } : {}) }, left = s.tokens.slice(s.stop + 1).filter((t) => refuses(read(t).kind)).length; m.n++;
-  const never = s.ride > 3 && (s.seed + s.ride) % 4 === 0, must = !never && !m.slams && !left && by !== 'tall', r = roll(s), q = roll(s);
+  const tonight = showFor(s.ride), pool = by === 'tall' ? { fingers: 1 } : Object.fromEntries(tonight.filter((k) => by === 'copy' || !/stare|fingers|follow|glass/.test(k)).map((k) => [k, 3])); if (by === 'pontianak' || x.kind === 'pcopy') pool.scratch = 3;
+  const left = s.tokens.slice(s.stop + 1).filter((t) => refuses(read(t).kind)).length; m.n++;
+  const never = !tonight.includes('glass'), must = !never && !m.slams && !left && by !== 'tall', r = roll(s), q = roll(s);
   if (!must && r < 0.46 && m.quiet < 2) { m.quiet++; return null; }
   for (const k in pool) if (k === m.last || (LOUD[k] && (never || m.slams || (m.n === 1 && left))) || (must && !LOUD[k])) delete pool[k];
   const sum = Object.values(pool).reduce((a, b) => a + b, 0); let at = q * sum;

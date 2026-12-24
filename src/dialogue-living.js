@@ -9,10 +9,10 @@ const add = (table, x) => Object.assign(table, x);
 add(NAMES, { devi: 'Mrs Devi', jun: 'Wei Jun', tan: 'Mr Tan', yati: 'Kak Yati' });
 export const SHE = { goh: 1, nurul: 1, devi: 1, yati: 1 };
 add(CALL, {
-  devi: { first: ['One minute! Hold it.', 'Wait, wait. I’m here.'], back: ['You could have waited.'], back2: ['I am not walking again.'] },
-  jun: { first: ['Bro, hold the lift!', 'Wait, wait, wait.'], back: ['Bro. Seriously?'], back2: ['Okay, now it’s not funny.'] },
-  tan: { first: ['Eh, boss! One more!', 'Hold ah, boss.'], back: ['Boss, you drive off so fast.'], back2: ['Okay. I deserve that.'] },
-  yati: { first: ['Dik! Tunggu! Wait!', 'Please, wait for me!'], back: ['I can still run, you know.'], back2: ['I will not stop running.'] },
+  devi: { first: ['One minute! Hold it.', 'Wait, wait. I’m here.', 'Hold the door, please.', 'Don’t shut it on me.', 'Excuse me! Lift!', 'I am coming. Hold it there.'], back: ['You could have waited.'], back2: ['I am not walking again.'] },
+  jun: { first: ['Bro, hold the lift!', 'Wait, wait, wait.', 'Eh eh eh, hold!', 'Hold for me, bro.', 'One sec, one sec!', 'Don’t close, bro!'], back: ['Bro. Seriously?'], back2: ['Okay, now it’s not funny.'] },
+  tan: { first: ['Eh, boss! One more!', 'Hold ah, boss.', 'Boss, wait for one old driver.', 'Eh, still got space?', 'Going down? Wait, wait.', 'Same way, boss! Hold.'], back: ['Boss, you drive off so fast.'], back2: ['Okay. I deserve that.'] },
+  yati: { first: ['Dik! Tunggu! Wait!', 'Please, wait for me!', 'Dik, hold the door!', 'Kejap! One minute!', 'Don’t close, don’t close!', 'I’m running, wait!'], back: ['I can still run, you know.'], back2: ['I will not stop running.'] },
 });
 add(BOARD, {
   devi: { first: ['Thank you. This wheel is terrible.', 'Very kind of you.'], back: ['Five storeys. In the dark.'] },
@@ -40,7 +40,7 @@ add(TOLD_BY, {
 });
 add(SWAP, {
   devi: ['The one outside switched her light on. I never did.', 'You kept the wrong one, dear.'], jun: ['Bro. The other one was me.', 'He’s gonna be so angry.'],
-  tan: ['Boss, that one was the driver.', 'He waited. I never wait.'], yati: ['A mother would know. You didn’t.', 'She was the one still crying.'],
+  tan: ['Boss, that one was the driver.', 'He waited. I never wait.'], yati: ['That one outside is still crying. I stopped long ago.', 'She was the one still crying.'],
 });
 add(NEAR.pontianak, { devi: ['I am switching off the light.', 'Do not answer her.'], jun: ['Bro. Bro. She got no feet.', 'I’m not filming that.'], tan: ['That one, I drove her once. Back seat, empty.', 'Never stop for that one.'], yati: ['Don’t say its name.', 'Look down, dik.'] });
 add(NEAR.tall, { devi: ['It bends down to look into my window also.', 'Curtains closed. Always.'], jun: ['That’s not a pillar, right?', 'It went past the ceiling, bro.'], tan: ['I see that one at the junction. Three am.', 'Don’t look up.'], yati: ['Let go when it bends. Let go.', 'It only wants to see you.'] });

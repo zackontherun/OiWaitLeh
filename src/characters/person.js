@@ -42,7 +42,7 @@ export function makePerson(THREE, kit, things, who, id) {
   // ---- where the body should be ------------------------------------------------------------------------------------------
   const tgt = { x: 0, y: 0, z: 0, face: 0, item: null, stand: 0 };
   function where(p, vm) {
-    const t = tgt; t.item = null; t.stand = 0; const S = PLACE[who];
+    const t = tgt; t.item = null; t.stand = 0; const S = PLACE[who], sc = vm.scare, turned = !!sc && sc.kind === 'faces' && p.phase === 'aboard' && sc.t > .15 && sc.t < sc.dur - .75;
     if (p.at) { t.x = p.at.x || 0; t.z = p.at.z || 0; t.y = 0; t.face = p.at.face || 0; const i = p.at.item; if (i || i === undefined) { t.item = { x: i ? i.x : t.x - 0.36, z: i ? i.z : t.z + 0.16, yaw: (i && i.yaw) ?? thing.yaw }; t.stand = 1; } return t; }
     if (p.phase === 'crossing' || p.phase === 'aboard') {
       const lost = vm.loss && vm.loss.idOut === p.id, E = ENTER[who];
@@ -51,7 +51,7 @@ export function makePerson(THREE, kit, things, who, id) {
       }
       const u = clamp(p.tIn / CROSS), k = 1 - Math.pow(1 - u, 1.55), x0 = p.lane * 0.03; t.x = herm(x0, E.m[0], S.x, E.n[0] * 0.55, k); t.z = herm(0, E.m[1], S.z, E.n[1], k); t.y = 0;
       const k2 = Math.min(1, k + 0.03), dx = herm(x0, E.m[0], S.x, E.n[0] * 0.55, k2) - t.x, dz = herm(0, E.m[1], S.z, E.n[1], k2) - t.z, go = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : 0, tr = ease((u - (who === 'goh' ? 0.34 : 0.52)) / (who === 'goh' ? 0.66 : 0.48)), end = S.face + (E.turn > 0 && S.face < 0 ? TAU : E.turn < 0 && S.face > 0 ? -TAU : 0);
-      t.face = u >= 1 ? S.face : lerp(go, end, tr); t.stand = ease((u - 0.45) / 0.5); if (S.item) t.item = { x: S.item.x, z: S.item.z, yaw: thing.yaw }; return t;
+      t.face = turned ? -.10 * Math.sign(S.x) : u >= 1 ? S.face : lerp(go, end, tr); t.stand = ease((u - 0.45) / 0.5); if (S.item) t.item = { x: S.item.x, z: S.item.z, yaw: thing.yaw }; return t;
     }
     if (p.phase === 'leaving') {
       const i = vm.end ? vm.end.order.findIndex((o) => o.id === p.id) : 0, last = vm.end && i === vm.end.order.length - 1, kind = last ? (vm.end.perfect ? 'hold' : 'back') : 'go';
@@ -100,14 +100,14 @@ export function makePerson(THREE, kit, things, who, id) {
     }
   }
   function lookAt(p, vm, other) {
-    if (p.look === 'you') return v3.set(PLAN.camera.x, 1.46, 4.4); if (p.look === 'door') return v3.set(0, 1.45, -1.2);
+    if (p.look === 'you') return v3.set(PLAN.camera.x, 1.46, 4.4); if (p.look === 'up') return v3.set(PLAN.camera.x * .5, 3.6, 1.6); if (p.look === 'door') return v3.set(0, 1.45, -1.2);
     if (p.look && other) { const h = other(p.look); if (h) return v3.copy(h); }
     if (p.phase === 'approach' || p.phase === 'wait') return null; if (p.phase === 'blocked') return v3.set(0, 1.46, 4.4); return null;
   }
 
   // ---- everything above the feet ---------------------------------------------------------------------------------------------
   function body(p, vm, dt, ctx, other, dead, owner, t) {
-    const U = clamp(vm.unease || 0), wr = s.wrong = clamp(p.wrong || 0), in_ = p.phase === 'aboard'; s.still = damp(s.still, in_ && U > 0.15 ? U * ease(1.4 * Math.sin((vm.t || 0) * 0.53 + 0.8) + 0.5) : 0, 2.5, dt);                  // everybody stops at once, and starts again
+    const U = clamp(vm.unease || 0), wr = s.wrong = clamp(Math.max(p.wrong || 0, vm.scare && vm.scare.kind === 'faces' && p.phase === 'aboard' && vm.scare.t > .3 && vm.scare.t < vm.scare.dur - .75 ? .46 : 0)), in_ = p.phase === 'aboard'; s.still = damp(s.still, in_ && U > 0.15 ? U * ease(1.4 * Math.sin((vm.t || 0) * 0.53 + 0.8) + 0.5) : 0, 2.5, dt);                  // everybody stops at once, and starts again
     const A = s.walk, c = Math.cos(TAU * s.ph), life = dead ? 0 : dt * (1 - 0.94 * s.still) * (1 - 0.7 * wr), puff = p.puffed && p.tIn < 9 ? 1 : 0, hurry = p.hurry || 0, idle = 1 - clamp(A * 1.6);
     s.breath += life * TAU * B.breath * (1 + puff * 1.1 + hurry * 0.5); const br = Math.sin(s.breath) * (0.010 + 0.022 * puff) * (dead || (owner && vm.loss.t > 0.35) ? 0 : 1);
     if ((s.nextShift -= life) < 0) { s.nextShift = 4 + rnd() * 6; s.shiftTo = (s.shiftTo > 0 ? -1 : 1) * (0.35 + rnd() * 0.65); } s.shift = damp(s.shift, s.shiftTo * idle, 1.6, life);
@@ -128,7 +128,7 @@ export function makePerson(THREE, kit, things, who, id) {
     if (w) { loc(w.x, w.y, w.z, v1); v1.x -= side; const hh = rest[I.eyeL].y - 0.02; yaw = Math.atan2(v1.x, v1.z); pit = clamp(-Math.atan2(v1.y - hh, Math.hypot(v1.x, v1.z)), -0.45, 0.5); }
     const far = 0.13 * U * (in_ && w ? 1 : 0) + 0.10 * wr; yaw = clamp(yaw + Math.sign(yaw) * Math.min(Math.abs(yaw), far), -1.5 - 0.4 * U, 1.5 + 0.4 * U); const tip = p.gesture === 'hold_door' ? 1 : 0, quick = (owner ? 6 : 4.6) * lerp(1, w && in_ ? 0.24 : 0.6, U); const od = Math.abs(yaw - s.look[0]); if (!(dead)) { s.look[0] = damp(s.look[0], yaw, quick, dt); s.look[1] = damp(s.look[1], pit, quick, dt); s.chest = damp(s.chest, clamp(yaw * 0.32, -0.42, 0.42), 2.6, dt); s.eye[0] = damp(s.eye[0], clamp(yaw - s.look[0], -0.42, 0.42), 22, dt); s.eye[1] = damp(s.eye[1], clamp(pit - s.look[1], -0.25, 0.25), 22, dt); }
     const sw = 0.075 * A * c, hl = s.look[0] - s.chest; rotE(q1, lean * 0.6 + 0.3 * br, s.chest * 0.45 + sw * 0.35, -0.020 * A * Math.cos(TAU * (s.ph - 0.31)) - 0.022 * s.shift); r.set('spine', q1); rotE(q1, lean + 0.02 - br * 0.6, s.chest + sw, -0.012 * s.shift); r.set('chest', q1);
-    const nod = tip * (0.10 + 0.05 * Math.sin(Math.min(p.gT, 1.4) * 4.5)); rotE(q1, lean * 0.7 + s.look[1] * 0.35, s.chest + hl * 0.42, -tip * 0.08 - hl * 0.03); r.set('neck', q1); const tw = (wr > 0.4 ? wr * 0.010 : 0) + 0.16 * (p.shake || 0); r.setStretch(0.045 * wr * wr); rotE(q2, s.look[1] * 1.0 + nod * 0.5 + 0.05 * wr + tw * Math.sin(s.t * 71), s.chest + hl, -tip * 0.24 + 0.03 * Math.sin(s.t * 0.37) * (dead ? 0 : 1 - s.still) + (who.length % 2 ? 1 : -1) * 0.26 * wr * wr + tw * Math.sin(s.t * 53)); r.set('head', q2);
+    const nod = tip * (0.10 + 0.05 * Math.sin(Math.min(p.gT, 1.4) * 4.5)); rotE(q1, lean * 0.7 + s.look[1] * 0.35, s.chest + hl * 0.42, -tip * 0.08 - hl * 0.03); r.set('neck', q1); const tw = (wr > 0.4 ? wr * 0.010 : 0) + 0.16 * (p.shake || 0); r.setStretch(0.045 * wr * wr * (p.shape ?? 1)); rotE(q2, s.look[1] * 1.0 + nod * 0.5 + 0.05 * wr + tw * Math.sin(s.t * 71), s.chest + hl, -tip * 0.24 + 0.03 * Math.sin(s.t * 0.37) * (dead ? 0 : 1 - s.still) + (who.length % 2 ? 1 : -1) * 0.26 * wr * wr + tw * Math.sin(s.t * 53)); r.set('head', q2);
     for (const k of 'LR') { rotE(q3, s.eye[1], s.eye[0] + (k === 'L' ? 1 : -1) * 0.042, 0); r.set('eye' + k, q3.premultiply(W[I.head])); } r.u.uAim.value.set(s.eye[0], -s.eye[1]);          // the two eyes never quite agree
     head.copy(P[I.head]).add(v1.set(0, 0.10, 0.02).applyQuaternion(W[I.head])).applyAxisAngle(r.Y, s.face); head.x += s.x; head.y += s.y; head.z += s.z;
 
@@ -143,14 +143,15 @@ export function makePerson(THREE, kit, things, who, id) {
     if (hold > 0.001) { loc(0.545, 1.16, -0.02, v1); over(arms.L, hold, v1.clone(), v2.set(0.35, 0.85, 0.4).clone(), V(0.9, 0, 0.45), 'L', 0.12, 0.18, 0.1, V(0.5, -1, -0.2)); }
     thing.update({ p, vm, dt, s, r, arm: arms.R, armL: arms.L, over, loc, t, group, dead, owner, A, c, grip, hurry, V, shX, shY, path, groundAt });
     if (p.reach > 0.001) for (const k of 'LR') { const m = k === 'L' ? 1 : -1; over(arms[k], p.reach, v1.set(m * (0.15 + 0.02 * Math.sin(s.t * 60 + m)), shY + 0.03 + 0.03 * m, 0.50).clone(), v2.set(m * -0.15, 0.55, 1).clone(), V(0, -1, 0.3), k, 0.10, 0.75, 0.2, V(m, -0.6, -0.2)); }      // both hands, at you
+    if (p.slack) for (const k of 'LR') { const m = k === 'L' ? 1 : -1; over(arms[k], p.slack, v1.set(m * (shX + .035), shY - .56, .02).clone(), v2.set(m * -.05, -1, .12).clone(), V(-m, 0, -.35), k, .30, .40, .15, V(m * .4, -.15, -1)); }      // nothing in its hands, and nothing to do with them
     for (const k of 'LR') { const a = arms[k]; r.arm(k, a.pos, a.pole); W[I['hand' + k]].copy(a.q); q1.copy(W[I['fore' + k]]).slerp(a.q, 0.5); r.d.twist = r.d['fore' + k]; v1.copy(r.d['fore' + k]).applyQuaternion(W[I['fore' + k]]); v2.copy(r.d['fore' + k]).applyQuaternion(q1); q3.setFromUnitVectors(v2, v1); W[I['twist' + k]].multiplyQuaternions(q3, q1); r.place('twist' + k); r.place('hand' + k); r.fingers(k, a.a, a.b, a.i, a.th); }
     thing.after({ r, s, dt, dead, vm, p, owner, A, hurry, t });
 
     // face: together they blink on one clock; a smile is slow to leave
     const alone = !(in_ && U > 0.25); if (!dead && !(owner && vm.loss.t > 0.35) && wr < 0.25) { if (alone) { if ((s.nextBlink -= dt) < 0) { s.nextBlink = 1.8 + rnd() * 3.8; s.blink = 1; } if (od > 0.6 && s.blink <= 0 && s.nextBlink > 0.6 && dt > 0) s.nextBlink = 0.08; } else { const n = Math.floor((vm.t || 0) / lerp(3.4, 6.2, U)); if (n !== s.beat) { if (s.beat !== undefined) s.blink = 1; s.beat = n; s.nextBlink = 1 + rnd() * 2; } } } s.blink = Math.max(0, s.blink - dt / lerp(0.18, 0.34, alone ? 0 : U)); if (owner && vm.loss.t > 0.5) s.blink = 0;
     const joy = p.phase === 'blocked' ? 0.75 : G === 'hold_door' ? 1 : G === 'raise' ? 0.45 : G === 'look_back' && p.phase === 'leaving' ? 0.4 : puff ? 0 : in_ ? 0.06 + 0.5 * U * U * (s.stare > 3 ? 1 : 0.3) : 0.08; s.smile = damp(s.smile, joy, joy < s.smile ? lerp(1.1, 0.35, U) : 5, dead ? 0 : dt); s.open = damp(s.open, G === 'raise' && gT < 1.1 ? 0.45 + 0.35 * Math.sin(gT * 15) : puff ? 0.35 + 0.15 * Math.sin(s.breath) : 0, 14, dead ? 0 : dt);
-    r.morph('blink', wr > 0.25 ? 0 : Math.max(B.lid * (1 - 2 * wr), Math.sin(clamp(s.blink) * Math.PI) ** 0.6)); r.morph('smile', s.smile * (1 - 0.6 * wr)); r.morph('open', Math.max(Math.max(0, s.open) * (1 - wr), 1.6 * (p.gape || 0))); r.morph('brows', clamp((G === 'raise' || p.phase === 'blocked' ? 0.7 : 0.12) + 0.25 * U) * (1 - wr)); r.morph('wrong', wrongCurve(wr)); r.u.uWrong.value = wr;
+    r.morph('blink', wr > 0.25 ? 0 : Math.max(B.lid * (1 - 2 * wr), Math.sin(clamp(s.blink) * Math.PI) ** 0.6)); r.morph('smile', p.mouth ?? s.smile * (1 - 0.6 * wr)); r.morph('open', Math.max(Math.max(0, s.open) * (1 - wr), 1.6 * (p.gape || 0))); r.morph('brows', clamp((G === 'raise' || p.phase === 'blocked' ? 0.7 : 0.12) + 0.25 * U) * (1 - wr)); r.morph('wrong', wrongCurve(wr) * (p.shape ?? 1)); r.u.uWrong.value = wr;
     const inside = s.z > -0.05, dim = inside ? 1 - 0.93 * clamp(vm.cabinDark || 0) : (1 - 0.90 * clamp(vm.dip || 0)) * (vm.dark ? 0.42 : 1); r.u.uFill.value = s.fill = damp(s.fill, dim, 14, dt); r.commit();
   }
-  return { id, who, group, thing, update, head, eyes: (o) => o.copy(rest[I.eyeL]).add(rest[I.eyeR]).multiplyScalar(0.5).sub(rest[I.head]).applyQuaternion(W[I.head]).add(P[I.head]).applyMatrix4(group.matrixWorld), reset() { s.seen = false; s.fresh = undefined; thing.reset(); }, state: s, foot };
+  return { id, who, group, thing, update, head, uniforms: r.u, eyes: (o) => o.copy(rest[I.eyeL]).add(rest[I.eyeR]).multiplyScalar(0.5).sub(rest[I.head]).applyQuaternion(W[I.head]).add(P[I.head]).applyMatrix4(group.matrixWorld), reset() { s.seen = false; s.fresh = undefined; thing.reset(); }, state: s, foot };
 }
