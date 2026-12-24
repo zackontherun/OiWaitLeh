@@ -1,0 +1,16 @@
+// Real time, real touches and keys, nothing driven by hand. node tools/touch.mjs [w h]
+import { phone, sleep } from './phone.mjs'; const [, , w = 375, h = 667] = process.argv; const ph = await phone({ w: +w, h: +h, dpr: 1 });
+let fails = 0; const ok = (n, x) => { console.log(x ? 'ok  ' : 'FAIL', n); if (!x) fails++; };
+const p = await ph.open(''); await p.waitForSelector('html[data-ready="1"]', { timeout: 60000 }); await sleep(2500);
+const scr = () => p.evaluate(() => document.getElementById('ui').dataset.screen), until = async (s, ms = 9000) => { for (const t = Date.now(); Date.now() - t < ms;) { if (await scr() === s) return true; await sleep(100); } return false; };
+const at = () => p.evaluate(() => { const s = getComputedStyle(document.getElementById('ui')); return [parseFloat(s.getPropertyValue('--bx')), parseFloat(s.getPropertyValue('--by'))]; });
+const tap = async (sel) => { const r = await p.evaluate((sel) => { const b = [...document.querySelectorAll(sel)].find((n) => n.offsetParent && !n.hidden && getComputedStyle(n).visibility === 'visible'); if (!b) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y); return { x, y, hit: e === b || b.contains(e) }; }, sel); if (!r || !r.hit) return ok('can reach ' + sel, false); await p.touchscreen.tap(r.x, r.y); };
+const holdFor = async (ms) => { const [x, y] = await at(); await p.touchscreen.touchStart(x, y); await sleep(ms); await p.touchscreen.touchEnd(); };
+await holdFor(1500); ok('hold and let go starts the night', await until('ride'));
+await sleep(3500); await tap('.rest'); ok('pause opens the menu', await until('settings')); await tap('.settings .side.mid'); ok('keep going', await until('ride'));
+await tap('.rest'); await until('settings'); await tap('.settings li:last-child button'); ok('back to the title', await until('title'));
+await sleep(1500); await tap('.corner.right'); ok('settings from the title', await until('settings')); await tap('.settings li:nth-child(3) button'); ok('softer scares is kept', await p.evaluate(() => JSON.parse(localStorage.getItem('htl.v1')).settings.soft === true)); await tap('.settings .side.mid'); await until('title'); await sleep(400);
+await p.keyboard.down('Space'); await sleep(1500); await p.keyboard.up('Space'); ok('Space starts, and does not open settings again', await until('ride'));
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('htl.v1')); s.unlocked = 3; s.nights = { 1: { home: ['goh'], plays: 1 }, 2: { home: ['goh', 'sim'], plays: 1 } }; localStorage.setItem('htl.v1', JSON.stringify(s)); }); await p.reload({ waitUntil: 'load' }); await p.waitForSelector('html[data-ready="1"]', { timeout: 60000 }); await sleep(2500);
+await tap('button.corner.left'); ok('list of nights opens', await until('nights')); await tap('.nights li:nth-child(2) button'); ok('a night starts from the list', await until('ride')); ok('it is night 2', await p.evaluate(() => /Night 2/.test(document.querySelector('.card').textContent)));
+ok('no page errors', !ph.errors.filter((e) => !/404/.test(e)).length); console.log(ph.errors.slice(0, 3)); await ph.close(); process.exit(fails ? 1 : 0);

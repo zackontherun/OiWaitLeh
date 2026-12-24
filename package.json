@@ -1,0 +1,19 @@
+{
+  "name": "hold-the-lift",
+  "version": "1.0.0",
+  "description": "A one-button horror game set in an old Singapore lift",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "build": "node tools/build.mjs",
+    "verify": "npm run build && npm test && node tools/smoke.mjs 1:good 2:all 2:none 3:all 4:good:2 && node tools/touch.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.188.0"
+  },
+  "type": "module",
+  "private": true
+}

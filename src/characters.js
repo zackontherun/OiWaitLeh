@@ -1,0 +1,36 @@
+// The neighbours. createPeople({ THREE, assets, parent }) -> { update(vm, dt, ctx), headOf(id), itemOf(id), pose(who, opts), headFor(who), group, ready }
+import { RESIDENTS } from '../shared/plan.js';
+import { loadPerson, loadThings } from './characters/load.js';
+import { makePerson } from './characters/person.js';
+import { makeHead } from './characters/head.js';
+
+export function createPeople({ THREE, assets, parent }) {
+  const group = new THREE.Group(); group.name = 'people'; parent.add(group);
+  const kits = {}, cast = new Map(), posed = new Map(); let things = null, lastVm = null, lastT = 0;
+  const ready = Promise.allSettled([loadThings(THREE, assets).then((t) => { things = t; }), ...RESIDENTS.map((w) => loadPerson(THREE, assets, w).then((k) => { kits[w] = k; }))]).then(() => api);
+  const make = (id, who, map = cast) => { let o = map.get(id); if (!o) { if (!things || !kits[who]) return null; o = makePerson(THREE, kits[who], things, who, id); group.add(o.group, o.thing.root); map.set(id, o); } return o; };
+  const show = (o, on) => { o.group.visible = o.thing.root.visible = on; };
+  const headOf = (id) => { const o = cast.get(id) || posed.get(id); return o && o.group.visible ? o.head : null; };
+  const api = {
+    group, ready, headOf,
+    // a head of your own for close-ups: { group, face, hair, geometry, materials, morphs, set({ blink, smile, brows, open, wrong }), look(yaw, pitch), turn(x, y, z), eyes }. See characters/head.js
+    headFor: (who) => (kits[who] ? makeHead(THREE, kits[who]) : null),
+    itemOf: (id) => { const o = cast.get(id) || posed.get(id); return o && o.thing.root.visible ? o.thing.center() : null; },
+    update(vm, dt, ctx = {}) {
+      if (!things) return;
+      if (vm !== lastVm || vm.t < lastT - 0.5) for (const o of cast.values()) o.reset(); lastVm = vm; lastT = vm.t;                // another night, or the picture that gave it away
+      const here = new Set(); dt = Math.min(dt, 0.1);
+      for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who); if (!o) continue; here.add(p.id); if (!o.group.visible) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); }
+      for (const [id, o] of cast) if (!here.has(id) && o.group.visible) { show(o, false); o.reset(); }
+      if (ctx.still !== undefined) { if (ctx.still) api.pose(ctx.still.id || ctx.still.who, ctx.still); else for (const o of posed.values()) show(o, false); }
+      for (const o of posed.values()) if (o.group.visible && o.opts && !o.opts.thingOnly) o.update(o.p, o.vm, dt, ctx, headOf);
+    },
+    // stand somebody, or only their thing, anywhere: pose('goh', { x, z, face, thingOnly, yaw, lean, look, gesture }) ; pose('goh', null) puts them away
+    pose(who, opts) {
+      const o = make(who + ':still', who, posed); if (!o) return null; if (!opts) { show(o, false); return o; } o.opts = opts; show(o, true);
+      if (opts.thingOnly) { o.group.visible = false; o.thing.still(opts.x || 0, opts.z || 0, opts.yaw ?? o.thing.yaw, opts.lean || 0); return o; }
+      o.p = { id: who + ':still', who, phase: 'aboard', path: 'corridor', d: 0, v: 0, lane: 0, hurry: 0, puffed: false, tIn: 60, pT: 60, gesture: opts.gesture || null, gT: opts.gT || 0, look: opts.look || null, at: opts }; o.vm = { t: 0, people: [o.p], loss: null, end: null }; o.update(o.p, o.vm, 0, {}, headOf); return o;
+    },
+  };
+  return api;
+}
