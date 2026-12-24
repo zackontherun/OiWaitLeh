@@ -29,3 +29,6 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 
 ## New in 3.4.0
 - The breathing behind you (`tools-audio/recorded/breath*.ogg`): from the "Horror Sound Effects Library" by Little Robot Sound Factory, www.littlerobotsoundfactory.com, licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, filtered and mixed.
+
+## New in 3.5.0
+- The CCTV screen and the raincoat: drawn in code, ours.
