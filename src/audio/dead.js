@@ -62,7 +62,7 @@ export function createDead(A) {
   }
   function loss(vm) {
     hushCry(0.02); rest(); const c = vm.loss && vm.loss.cause; still = 1; was = -1;
-    if (c && c !== 'copy') { if (!gentle()) near('m:close', -8, { at: 0.35, p: 0.4 }); if (!vm.loss.quiet) run(c === 'between' ? vm.loss.who : 'her', RUSH.ghost); }
+    if (c && c !== 'copy') { if (!gentle()) near('m:close', -8, { at: 0.35, p: 0.4 }); if (!vm.loss.quiet) run(c === 'between' || c === 'rule' ? vm.loss.who : 'her', RUSH.ghost); }
     drop(c && c !== 'copy' ? 0 : 1, TUNING.loss.lightAgain);
   }
   function lossFrame(vm) {

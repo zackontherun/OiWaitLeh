@@ -2,17 +2,18 @@
 import assert from 'node:assert/strict';
 import { createRide, TUNING } from '../src/engine.js';
 import { WHO, signature } from '../src/encounters.js';
+import { rulesFor } from '../src/cast.js';
 export { createRide, TUNING, WHO, signature };
 export const STEP = 1 / 60;
 
 // Only what is on the screen: no ids, no flags, no truth. A copy looks like its neighbour, so all you get is `who`.
 export function see(vm) {
-  const seen = vm.door.open > 0.3, corner = { corridor: 5.35, stairs: 5.6 }, g = vm.ghost;
+  const rules = rulesFor(vm.night), seen = vm.door.open > 0.3, corner = { corridor: 5.35, stairs: 5.6 }, g = vm.ghost;
   return {
     t: vm.t, night: vm.night, open: vm.door.open, closing: vm.door.state === 'closing', holding: vm.door.held, down: vm.button.down, lit: vm.button.lit,
     aboard: vm.people.filter((p) => p.phase === 'aboard' || p.phase === 'crossing').map((p) => p.who),
-    coming: seen ? vm.people.filter((p) => ['approach', 'wait', 'blocked'].includes(p.phase) && p.d < corner[p.path]).map((p) => ({ who: p.who, d: p.d, path: p.path, stands: p.phase === 'wait' })) : [],
-    dark: vm.dip > 0.5, ghost: seen && g && g.kind !== 'glimpse' ? { kind: g.kind, d: g.d, bend: g.bend } : null,
+    coming: seen ? vm.people.filter((p) => ['approach', 'wait', 'blocked'].includes(p.phase) && p.d < corner[p.path]).map((p) => ({ who: p.who, d: p.d, path: p.path, stands: p.phase === 'wait', broken: (p.as && rules.includes('list')) || (vm.storey === 13 && rules.includes('thirteen')) || (p.said === 'unit' && rules.includes('unit')) })) : [],
+    red: vm.button.red, stop: vm.stop, dark: vm.dip > 0.5, ghost: seen && g && g.kind !== 'glimpse' ? { kind: g.kind, d: g.d, bend: g.bend } : null,
   };
 }
 const eta = (c) => c.d / WHO[c.who].speed + (c.d > 4.75 ? WHO[c.who].pause : 0);
@@ -26,8 +27,10 @@ export function watchHer(v, m) {
 // The whole game in a few lines. If they are already in here, that is not them out there. Whoever gets here first decides.
 // If she would be here before the doors are shut behind them, let go. If the tall one is there, hold late and only while you must.
 export function solve(v, m = {}) {
+  if (m.stop !== v.stop) { m.stop = v.stop; m.with = v.aboard.length; }
+  if (v.red && !v.coming.length) return !v.closing && v.aboard.length === m.with;                                       // a red button: hands off until there is a reason
   const her = watchHer(v, m), soonest = (a) => Math.min(...a.map(eta), 99);
-  const known = v.coming.filter((c) => v.aboard.includes(c.who)), good = v.coming.filter((c) => !v.aboard.includes(c.who)), first = soonest(good);
+  const known = v.coming.filter((c) => c.broken || v.aboard.includes(c.who)), good = v.coming.filter((c) => !c.broken && !v.aboard.includes(c.who)), first = soonest(good);
   if (!good.length || first >= soonest(known) || first + 1.5 > her) return false;
   if (v.ghost && v.ghost.kind === 'tall' && !v.holding && !v.down) return v.closing;
   return true;
@@ -53,7 +56,7 @@ export function referee(ride) {
         must(Number.isFinite(p.d) && Number.isFinite(p.v) && p.d >= 0 && p.hurry >= 0 && p.hurry <= 1 && p.wrong >= 0 && p.wrong <= 1, () => 'sane numbers');
         const out = OUT.has(p.phase), fake = p.id !== p.who, l = last[p.id];
         must(!p.wrong || vm.phase === 'loss', () => 'a true face during play');
-        if (fake && vm.phase === 'stop') must(inside.includes(p.who), () => 'a copy needs its original aboard: ' + p.id);
+        if (fake && vm.phase === 'stop') must(p.rule || inside.includes(p.who), () => 'a copy needs its original aboard: ' + p.id);
         if (!fake && out) must(!inside.includes(p.who), () => 'nobody is in two places');
         if (out && open < 0.3 && vm.phase !== 'loss') must(p.d >= 0.42, () => `the door meets nobody: ${p.id} ${p.d.toFixed(2)} at ${open.toFixed(2)}`);
         if (out) for (const q of vm.people) if (q !== p && OUT.has(q.phase) && p.d < 1.25 && q.d < 1.25 && open < 0.2) must(Math.abs(p.d - q.d) > 0.35, () => 'nobody stands inside somebody');
@@ -76,7 +79,7 @@ export function referee(ride) {
         if (stop < 6) {
           const x = ride.encounter, s = signature(x); assert.notEqual(s, sig, 'same situation twice running'); sig = s; log.stops.push(x);
           for (const k of x.cast) {
-            if (k.copy) assert.ok(inside.includes(k.who) || k.after === x.cast[0].who, 'copy only of somebody aboard');
+            if (k.rule) assert.ok(ride.vm.night > 1 && k.copy); else if (k.copy) assert.ok(inside.includes(k.who) || k.after === x.cast[0].who, 'copy only of somebody aboard');
             else { const t = ride.truth.truth[k.who]; assert.equal(t.missed, missed[k.who] || 0); assert.equal(k.path === 'stairs' && k.puffed, t.missed > 0, 'returns by the stairs'); if (t.missed) assert.ok(t.arrived <= ride.truth.world + 1e-6, `${k.who} could not be here yet`); }
           }
         }
@@ -101,7 +104,8 @@ export function play(opts, policy, { latency = 0, until = () => false, dt = STEP
   for (let i = 0; !done && i < max / dt; i++) {
     queue.push(!!policy(see(ride.vm), m, ride)); let want = queue.length > Math.round(latency / dt) ? queue.shift() : false;
     const q = ride.vm; if (answers && (q.call || q.hush)) want = q.hush ? !q.hush.under : q.call.state === 'ask' && answer(q);
-    if (want && !ride.vm.button.down && ride.vm.button.lit) { ride.press(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'press']); } else if (!want && ride.vm.button.down) { ride.release(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'release']); }
+    if (q.button.red) want = !want;                                    // the policy says what the doors should do. The thumb does the opposite
+    if (want && !ride.finger && ride.vm.button.lit) { ride.press(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'press']); } else if (!want && ride.finger) { ride.release(); thumb.push([Math.round(ride.vm.t * 120) / 120, 'release']); }
     ride.tick(dt); if (check) ref.look();
     for (const e of ride.drain()) { ref.hear(e); if (e.type === 'ride_done') done = true; }
     if (until(ride, ref.log)) break;

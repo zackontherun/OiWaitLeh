@@ -7,10 +7,12 @@
 //   ghost:  far -> near -> sill -> (loss) | left
 import { PLAN, PATH_LEN, SLOTS } from '../shared/plan.js';
 import { WHO, newState, compose, reachedBy, signature, roll } from './encounters.js';
+import { rulesFor } from './cast.js';
 import { between, BETWEEN } from './between.js';
 
 export const TUNING = {
   step: 1 / 120,
+  redGrace: 0.9,             // a thumb already down when the doors open on a red button
   tap: 0.15,                 // a touch shorter than this never happened
   relaxed: 1.5,              // relaxed timing stretches grace, closing travel, every gap and both ghosts
   door: {
@@ -43,7 +45,7 @@ export const TUNING = {
   },
   unease: { night: [0.04, 0.16, 0.28, 0.4, 0.52, 0.6], down: 0.36, deck: 0.35 },
   gesture: { raise: 1.5, signal: 2.6, make_room: 1.1, look_back: 1.8, grip: 4, hold_door: 99 },
-  time: { intro: 2.0, introLater: 1.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.6], travelTalk: [5.0, 4.5], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
+  time: { intro: 2.0, introLater: 1.2, introRule: 4.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.6], travelTalk: [5.0, 4.5], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
   world: { leg: 77, start: 43 },                       // seconds the tired old lift takes for three storeys; 12.43 am
   // One clock for every way it can end. copy: a frozen, silent beat, two things moving as one, both turn, both wrong, dark, close. ghosts: the face is there at `face`, then the light comes back and everybody is looking at you
   loss: { shutAt: 0.7, tallShut: 2.6, climbAt: 1.3, blockTop: 19, topBy: 2.8, beyond: 0.5, lookAt: 2.2, wrongOut: 2.1, wrongIn: 2.45, wrongBy: 3.05, darkAt: 3.05, face: 0.15, lightAgain: 3.2, skip: 3.5, skipCopy: 5.6, done: 6.2 },
@@ -86,15 +88,15 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   const s = from ? clone(from) : newState(ride, seed, lastNight);          // where everybody really is. Everything a checkpoint needs.
   const again = !!from, night = s.ride, deep = clamp((night - 2) / 3);
   let snapshot = clone(s), events = [], acc = 0;
-  let spec = null, coming = [], bodies = new Map(), opened = false, timer = 0, sT = 0, steps = 0, idle = 0, locked = false, downFor = 0, lastSaid = -9, legs = null, best = {}, watch = [], refused = null, hunt = null, mind = null, haunt = null, hushed = [], uneven = false, over = false, lunged = false;
+  let spec = null, coming = [], bodies = new Map(), opened = false, timer = 0, sT = 0, steps = 0, idle = 0, locked = false, downFor = 0, lastSaid = -9, legs = null, best = {}, watch = [], refused = null, hunt = null, mind = null, haunt = null, hushed = [], uneven = false, over = false, lunged = false, finger = false, flip = false, flipT = 0;
 
   const vm = {
     t: 0, night, phase: 'intro', phaseT: 0, stop: s.stop, storey: PLAN.storeys[s.stop], nextStorey: PLAN.storeys[Math.min(6, s.stop + 1)], travel: 0, clock: '', dark: false,
     dip: 0, cabinDark: 0, sign: null, omen: s.omen ? T.alone.rest : 0, petals: false, unease: 0, ghost: null, scare: null, canSkip: false, call: null, hush: null,
-    door: { open: 0, state: 'closed', held: false }, button: { down: false, lit: false }, people: [], loss: null, end: null,
+    door: { open: 0, state: 'closed', held: false }, button: { down: false, lit: false, red: false }, people: [], loss: null, end: null,
   };
   const api = {
-    vm, evidence: null, press, release, cancel, skip, tick, drain() { const e = events; events = []; return e; }, get truth() { return s; }, get encounter() { return spec; },
+    vm, evidence: null, press: () => { finger = true; flip ? release() : press(); }, release: () => { finger = false; flip ? press() : release(); }, cancel: () => { finger = false; cancel(); }, get finger() { return finger; }, skip, tick, drain() { const e = events; events = []; return e; }, get truth() { return s; }, get encounter() { return spec; },
     checkpoint: () => { const c = clone(snapshot); if (vm.loss) { c.tries++; c.lost = signature(spec); } return c; },      // the start of this storey. After a loss it remembers what happened there, so it need not happen again
   };
 
@@ -107,7 +109,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function gesture(p, name) { p.gesture = name; p.gT = 0; if (name) emit('gesture', { id: p.id, who: p.who, gesture: name }); }
   function say(p, key, place, about) {
     const n = (s.said[p.id + key] = (s.said[p.id + key] || 0) + 1); lastSaid = vm.t;
-    emit('say', { id: p.id, who: p.who, key, place, n, stop: vm.stop, ride: night, night, storey: vm.storey, missed: s.truth[p.who].missed, lastNight: s.lastNight[p.who] || null, aboard: s.aboard.slice(), ghost: (spec && spec.ghost && spec.ghost.kind) || null, ...(about ? { about } : {}) });
+    emit('say', { id: p.id, who: p.who, key, place, n, stop: vm.stop, ride: night, night, storey: vm.storey, missed: s.truth[p.who].missed, lastNight: s.lastNight[p.who] || null, aboard: s.aboard.slice(), ghost: (spec && spec.ghost && spec.ghost.kind) || null, ...(about ? { about } : {}), ...(p.as ? { as: p.as } : {}) }); if (key === 'call.unit') p.said = 'unit';
   }
   const teach = (key) => { if (night === 1) emit('teach', { key }); };
   function to(name) { vm.phase = name; vm.phaseT = 0; }
@@ -125,11 +127,16 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     vm.button.down = false; downFor = 0;
     if (vm.door.held) { vm.door.held = false; timer = T.door.afterCancel * slow; }
   }
+  // A red button works backwards: from the moment the doors are open, no thumb holds them and a thumb shuts them. `button.down` goes on meaning `the doors are being held`
+  function red(on) {
+    if (on === flip) return; flip = on; flipT = 0; vm.button.down = on || finger; downFor = 0; if (!on) vm.button.red = false; else emit('red');
+  }
   function skip() {                                               // enough. The end of a loss, or an empty void deck
     if (!vm.canSkip || over) return false;
     over = true; vm.canSkip = false; emit('ride_done', { skipped: true }); return true;
   }
   function thumb() {
+    if (flip && finger && vm.button.down && (flipT += H) > T.redGrace) release();               // a thumb left on from habit has this long to notice
     if (vm.button.down) downFor += H;
     if (!vm.door.held && vm.button.down && vm.button.lit && opened && downFor > T.tap - EPS) {
       vm.door.held = true; idle = 0; emit('hold');
@@ -143,7 +150,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const o = vm.door;
     if (o.state === 'opening') {
       o.open = Math.min(1, o.open + H / T.door.open);
-      if (o.open >= 1) { o.state = 'open'; emit('door_open'); if (!opened) { opened = true; timer = spec.grace * slow; } }
+      if (o.open >= 1) { o.state = 'open'; emit('door_open'); if (!opened) { opened = true; timer = spec.grace * slow; if (spec.red) red(true); } }
     } else if (o.state === 'open') {
       if (!o.held && vm.phase === 'stop') { if (!anyone()) timer = Math.min(timer, spec.cast.length ? T.door.afterLast : timer); if ((timer -= H) <= 0) shut('timeout'); }
     } else if (o.state === 'closing') {
@@ -196,7 +203,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (kind !== 'tall') Object.assign(hunt, { told: false });
   }
   function appear(c) {
-    const b = body(c), p = add(c.id, c.who, c.path, { d: b.d, lane: c.lane, puffed: c.puffed, hurry: WHO[c.who].hurry });
+    const b = body(c), p = add(c.id, c.who, c.path, { d: b.d, lane: c.lane, puffed: c.puffed, hurry: WHO[c.who].hurry, ...(c.as ? { as: c.as } : {}), ...(c.rule ? { rule: c.rule } : {}) });
     if (c.near) { phase(p, 'wait'); b.go = c.go; }
     for (let t = c.start; t < -EPS; t += H) walk(b, null);          // already on their way when the doors parted
     p.d = b.d; p.v = b.v;
@@ -223,7 +230,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     let stopAt = null;
     if (narrow) stopAt = PLAN.standBlocked;
     else if (closing && b.hes <= 0) { if (b.sure === undefined) b.sure = canMake(b); if (!b.sure) stopAt = PLAN.standBlocked; }
-    if (closing && c.copy && b.d < 0.36) { stopAt = PLAN.standBlocked; if (b.v > 0) b.v = -1.8 * T.walk.back; if (!lunged) { lunged = true; haunt = s.scare.slams ? 'ajar' : 'slam'; emit('lunge', { id: p.id, who: p.who }); } }      // you have let go. That is a no, and a no is always enough: it runs, and it meets the doors
+    if (closing && c.copy && b.d < 0.425) { stopAt = PLAN.standBlocked; if (b.v > 0) b.v = -1.8 * T.walk.back; if (!lunged) { lunged = true; haunt = s.scare.slams ? 'ajar' : 'slam'; emit('lunge', { id: p.id, who: p.who }); } }      // you have let go. That is a no, and a no is always enough: it runs, and it meets the doors
     b.rush = toward(b.rush, closing && b.sure ? 1 : 0, H / T.walk.hurryIn);
     if (stopAt !== null) for (const q of vm.people) if (q !== p && q.phase === 'blocked' && q.d < b.d) stopAt = Math.max(stopAt, q.d + T.walk.queue);
     else if (q !== p && outside(q) && q.d < b.d && narrow && q.d < 1) stopAt = PLAN.standBlocked + T.walk.queue;
@@ -251,7 +258,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function cross(p, b) {
     b.d = p.d = 0; p.v = b.v; phase(p, 'crossing'); p.tIn = 0; p.look = null; gesture(p, null);
     emit('cross', { id: p.id, who: p.who });
-    if (b.c.copy) return lose('copy', p);
+    if (b.c.copy) return lose(b.c.rule ? 'rule' : 'copy', p);
     s.aboard.push(p.who); s.truth[p.who].at = 'aboard'; s.omen = false;
     const echo = coming.find((c) => c.after === p.who); if (echo) { echo.start = sT; echo.sill = sT + echo.w; }
     if (vm.door.held && !s.learned) { s.learned = true; teach(null); }
@@ -315,8 +322,8 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     }
   }
   function consider(p) {                                          // the picture that would have told you
-    if (vm.door.open < 0.5 || p.d > T.evidence.from || p.d < 0.4 || !person(p.who)) return;
-    const sure = p.d <= T.evidence.d && vm.door.open >= T.evidence.open && person(p.who).tIn > 1.4;
+    if (vm.door.open < 0.5 || p.d > T.evidence.from || p.d < 0.4 || (!p.rule && !person(p.who))) return;
+    const sure = p.d <= T.evidence.d && vm.door.open >= T.evidence.open && (p.rule || person(p.who).tIn > 1.4);
     if (sure || !best[p.id] || vm.t - best[p.id].t > 0.2) best[p.id] = { t: vm.t, sure, vm: clone(vm) };
   }
   function air() {                                                // light, hair, nerves: slow things that never jump
@@ -334,7 +341,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     let near = null;
     for (const p of vm.people) if (outside(p)) {
       const c = bodies.get(p.id).c;
-      if (c.copy) { refused = c; if (!near || p.d < near.d) near = { who: p.who, d: p.d }; emit('refused', { id: p.id, who: p.who }); } else miss(p.who);
+      if (c.copy) { refused = c; if (!near || p.d < near.d) near = { who: p.who, as: p.as, d: p.d }; emit('refused', { id: p.id, who: p.who }); } else miss(p.who);
       phase(p, 'gone'); p.v = 0; p.gesture = null;
     }
     for (const c of coming) if (!c.copy) miss(c.who);
@@ -350,7 +357,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     s.missedNow = false;
     const lines = hushed; hushed = [];
     if (crowd.length && vm.stop < 6 && !calm) {
-      const own = refused && person(refused.who), quiet = crowd.filter((p) => p.tIn > 4), pick = quiet[(vm.stop + night) % (quiet.length || 1)];
+      const own = refused && !refused.rule && person(refused.who), quiet = crowd.filter((p) => p.tIn > 4), pick = quiet[(vm.stop + night) % (quiet.length || 1)];
       if (own && (night === 4 || night === 5) && !s.swapped) { s.swapped = true; lines.push([own.id, 'inside.swap', null]); }      // it is one of them. It has no reason to lie
       else if (own && (night === 1 || (night > 5 && (vm.stop + s.seed) % 2 === 0))) lines.push([own.id, 'inside.after', own.who]);
       else if ((!own || night < 6) && pick && vm.stop < 5 && !lines.length) lines.push([pick.id, 'inside.small', null]);
@@ -416,9 +423,9 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   // ---- the ways it ends -----------------------------------------------------------------------------------------------------------
   function lose(cause, p = null, face = null) {
     vm.call = vm.hush = vm.sign = null; vm.button.lit = false;
-    vm.loss = { cause, who: face || (p ? p.who : cause === 'tall' ? 'tall' : 'pontianak'), idIn: p ? p.who : null, idOut: p ? p.id : cause === 'tall' ? 'tall' : 'pontianak', t: 0, quiet: s.tries % 2 === 1 }; vm.door.held = false; coming = []; vm.scare = null; haunt = null;
+    red(false); vm.loss = { cause, who: face || (p ? p.who : cause === 'tall' ? 'tall' : 'pontianak'), idIn: p && !p.rule ? p.who : null, ...(p && p.rule ? { rule: p.rule, ...(p.as ? { as: p.as } : {}) } : {}), idOut: p ? p.id : cause === 'tall' ? 'tall' : 'pontianak', t: 0, quiet: s.tries % 2 === 1 }; vm.door.held = false; coming = []; vm.scare = null; haunt = null;
     const proof = best[p ? p.id : cause], seen = proof ? proof.vm : clone(vm); seen.loss = null;
-    api.evidence = cause === 'between' ? null : { cause, vm: seen, focus: p ? [p.id, p.who] : cause === 'alone' ? [proof ? proof.id : null, null] : [vm.loss.idOut, null] };
+    api.evidence = cause === 'between' ? null : { cause, vm: seen, focus: p ? [p.id, p.rule ? null : p.who] : cause === 'alone' ? [proof ? proof.id : null, null] : [vm.loss.idOut, null] };
     for (const q of vm.people) { if (outside(q)) q.v = 0; q.gesture = null; q.look = null; }
     vm.loss.from = vm.storey; emit('loss', { cause, who: vm.loss.who }); to('loss');
   }
@@ -469,11 +476,11 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (vm.phase !== 'travel') s.world += H;
     if (vm.phase === 'intro') {
       if (night === 1 && !again && vm.phaseT >= 0.15 && vm.phaseT < 0.15 + H) teach('goal');
-      if (vm.phaseT >= (again ? (spec.cabin ? T.time.retryDark : T.time.retry) : night > 1 ? T.time.introLater : T.time.intro)) to('stop');
+      if (vm.phaseT >= (again ? (spec.cabin ? T.time.retryDark : T.time.retry) : night > 1 ? (rulesFor(night).length ? T.time.introRule : T.time.introLater) : T.time.intro)) to('stop');
     } else if (vm.phase === 'stop') {
       if (vm.door.state === 'closed' && !opened && vm.phaseT >= T.time.level) { vm.door.state = 'opening'; emit('door_opening'); if (!spec.cast.length && !spec.ghost) emit('sound', { key: 'stairs', at: 'stairs' }); }
       if (vm.door.state !== 'closed') sT += H;
-      vm.button.lit = !locked && (vm.door.state !== 'closed');
+      vm.button.lit = !locked && (vm.door.state !== 'closed'); if (vm.phaseT <= H + EPS) vm.button.red = !!spec.red;
       thumb(); door(); keepApart();
       for (const c of coming.slice()) if (c.start !== null && sT >= c.start) { coming.splice(coming.indexOf(c), 1); appear(c); }
       for (const p of vm.people.slice()) if (vm.phase === 'stop' && outside(p)) comeCloser(p);
@@ -482,7 +489,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
         cabin(); fright();
         if (s.omen && s.stop >= T.alone.takenAfter && steps % 12 === 0 && vm.door.open > 0.6) { const q = vm.people.find((p) => outside(p) && p.d < 4.9); if (q) best.alone = { id: q.id, vm: clone(vm) }; }
         if (vm.door.held && !anyone() && !pale()) { if ((idle += H) > T.door.buzzer) { locked = true; vm.door.held = false; vm.button.lit = false; emit('buzzer'); shut('buzzer'); } } else idle = 0;
-        if (vm.door.state === 'closed' && opened) { vm.button.lit = false; if (vm.scare) vm.scare = null; depart(); }
+        if (vm.door.state === 'closed' && opened) { red(false); vm.button.lit = false; if (vm.scare) vm.scare = null; depart(); }
       }
     } else if (vm.phase === 'travel') { cabin(); fright(); travel(); }
     else if (vm.phase === 'loss') { vm.button.lit = false; door(); cabin(); lossStep(); }

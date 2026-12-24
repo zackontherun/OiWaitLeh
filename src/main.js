@@ -6,7 +6,8 @@ import { createPeople } from './characters.js';
 import { createGhosts } from './ghosts.js';
 import { createUI } from './ui.js';
 import * as N from './narrative.js';
-import { setNight } from './cast.js';
+import { setNight, guestFor } from './cast.js';
+const casting = (n) => scene.cast(setNight(n), guestFor(n)?.person);
 import { createAudio } from './audio.js';
 
 const q = new URLSearchParams(location.search), TEST = q.has('test');
@@ -34,7 +35,7 @@ const idle = createRide({ ride: 1, seed: 1 }).vm;
 let audio, scene, ui, undrawn = 0;
 
 function begin(opts, from = null) {
-  scene.cast(setNight(opts.ride)); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
+  casting(opts.ride); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
   shot = 'ride'; shotT = 0; focus = null; memory.ride = opts.ride;
   ui.screen('ride', { ride: opts.ride, night: N.nightCopy?.(opts.ride), retry: !!from });
 }
@@ -57,7 +58,8 @@ const H = {
 function handle(e) {
   audio.event(e, ride.vm);
   if (e.type === 'teach') ui.teach(e.key, N.teachCopy[e.key]);
-  if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: l.dur, at: () => scene.project(e.id) }); }
+  if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: l.dur, must: e.key === 'call.unit', at: () => scene.project(e.id) }); }
+  if (e.type === 'red' && plan.ride === 4 && !memory.red) { memory.red = 1; ui.teach('red', N.teachCopy.red); setTimeout(() => ui.teach(null), 3500); }
   if (e.type === 'call') {                                         // the intercom: a question for the thumb, then whatever it thinks of the answer
     if (e.state === 'ask') { const a = N.askCopy(e); ui.ask(a.text, a.how); }
     if (e.state === 'answer') { ui.ask(null); if (e.key !== 'name' || e.right) ui.caption({ id: 'intercom', name: N.VOICE, text: N.replyCopy(e), place: 'in', dur: 2.4 }); else ui.caption({ id: 'hush', text: N.replyCopy(e), place: 'out', dur: 1.6 }); }
@@ -113,7 +115,7 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  await scene.cast(setNight(forced ? forced.ride : save.unlocked)); ui.screen('title', { copy: N.titleCopy, save });
+  await casting(forced ? forced.ride : save.unlocked); ui.screen('title', { copy: N.titleCopy, save });
   // Tests drive the clock by hand: ?test=1 exposes window.G and does not start requestAnimationFrame.
   if (TEST) window.G = { step, auto: 0, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
   if (TEST) { step(0); document.documentElement.dataset.ready = '1'; } else { last = performance.now(); requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; }

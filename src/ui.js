@@ -270,10 +270,10 @@ export function createUI(root, H) {
   const STOREYS = [19, 16, 13, 10, 7, 4, 1];
 
   // ---- the night, named over the shut doors ----
-  let cardT = -1;
+  let cardT = -1, cardFor = 0;
   function call() {
-    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.line) phrases(el('p', '', card), x.line);
-    cardT = 0; hush = HUSH; root.dataset.card = ''; void card.offsetWidth; card.classList.add('on'); live.textContent = `${SAY.night(n)}. ${x.name}. ${x.line || ''}`;
+    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 4.0 : CARD;
+    cardT = 0; hush = HUSH; root.dataset.card = ''; void card.offsetWidth; card.classList.add('on'); live.textContent = `${SAY.night(n)}. ${x.name}. ${(x.rules && x.rules.length ? x.rules.join(' ') : x.line) || ''}`;
   }
   function unname() { cardT = -1; card.classList.remove('on'); delete root.dataset.card; }
 
@@ -336,7 +336,7 @@ export function createUI(root, H) {
   let caps = [], queue = [];
   function wipeCaptions() { for (const c of caps) c.n.remove(); caps = []; queue = []; under(); }
   function caption(c) {
-    if (!c || !c.text || !H.getSettings().captions) return;
+    if (!c || !c.text || (!H.getSettings().captions && !c.must)) return;
     const out = c.place === 'out', who = out ? SAY.outside : c.name || NAMES[String(c.id || '').replace('~', '')] || '';       // nobody can tell you who is out there
     queue.push({ id: c.id, who, text: c.text, out, at: typeof c.at === 'function' ? c.at : () => c.at, left: Math.max(1.2, c.dur || 1.2 + c.text.length * 0.055), age: 0, wait: 0 });
     live.textContent = `${who}: ${c.text}`; captions(0);
@@ -378,7 +378,7 @@ export function createUI(root, H) {
     if (leaving && (leaving -= dt) <= 0) { leaving = 0; const f = next; next = null; f(); }
     if (hush > 0 && !sheet && !tilted && (hush -= dt) <= 0) { hush = 0; sync(); }
     if (owner !== null) heldFor += dt;
-    if (cardT >= 0 && !sheet && (cardT += dt) > CARD) { unname(); under(); }
+    if (cardT >= 0 && !sheet && (cardT += dt) > cardFor) { unname(); under(); }
     if (owner !== null && /title|loss|ending/.test(name)) {        // the same thing here as in the lift: hold, and it is letting go that shuts the doors
       const p = clamp(held() / HOLD_TO_BEGIN, 0, 1), t = name === 'title'; ring.style.setProperty('--p', p); if (t) part(ease(p) * 0.16, false);
       if (p >= 1 && !ready) { ready = true; buzz(10); t ? setCue(...around(SAY.ready)) : setCue(SAY.ready); } else if (t && !ready && held() > 0.12) setCue(...around(SAY.again));

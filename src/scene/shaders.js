@@ -79,12 +79,12 @@ precision highp float; varying vec2 vUv; uniform sampler2D tBits; uniform float 
 void main(){ vec2 g = vUv * vec2(20., 9.); vec2 c = floor(g), f = fract(g) - .5; float b = texture2D(tBits, (c + .5) / vec2(20., 9.)).r; float w = max(fwidth(g.x), .02), d = length(f), dot_ = smoothstep(.40 + w * .5, .40 - w * .5, d);
   float soft = mix(dot_, .52, smoothstep(.35, .8, w)); vec3 col = vec3(1.0, .045, .02) * b * uOn * (soft * 3.4 + .16) + vec3(.05, .004, .003) * dot_ * (1. - b) * .55; gl_FragColor = vec4(col + vec3(.0016), 0.); }`;
 export const PANEL = /* glsl */`
-precision highp float; varying vec2 vUv; uniform sampler2D tK, tL; uniform float uLit, uDown, uFade; uniform vec3 kK;
+precision highp float; varying vec2 vUv; uniform sampler2D tK, tL; uniform float uLit, uDown, uFade, uRed; uniform vec3 kK;
 void main(){
   vec2 p = (vUv - .5) * vec2(1.04, .56) + vec2(0., -.08); float d = length(p); vec2 q = p; float in_ = smoothstep(.1045, .1030, d);
   q = mix(p, p * (1. + .045 * uDown) + vec2(0., .0022) * uDown, in_); vec2 uv = (q - vec2(0., -.08)) / vec2(1.04, .56) + .5;
   vec3 k = texture2D(tK, uv).rgb * 1.0, l = texture2D(tL, uv).rgb * 1.6; float sh = 1. - in_ * uDown * (.18 + .55 * smoothstep(.080, .104, d) * smoothstep(-.05, .1, p.y));
-  float a = smoothstep(-.002, .001, .1715 - p.y); vec3 c = k * kK * sh + l * vec3(1., .80, .58) * uLit * mix(1., 1.25, uDown); gl_FragColor = vec4(c, a); }`;
+  float a = smoothstep(-.002, .001, .1715 - p.y); vec3 c = k * kK * sh + l * mix(vec3(1., .80, .58), vec3(1.5, .05, .03), uRed) * max(uLit, .55 * uRed) * mix(1., 1.25, uDown); gl_FragColor = vec4(c, a); }`;
 export const SHADE = /* glsl */`precision highp float; varying vec2 vUv; uniform float uA; void main(){ float a = 1. - vUv.y; gl_FragColor = vec4(0., 0., 0., uA * a * a * a); }`;
 export const FLAT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 export const FULL = /* glsl */`varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;

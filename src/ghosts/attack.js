@@ -3,6 +3,7 @@
 //   { on, lights: 0..1 left of the cabin lamps, gap: 0..1 how far the leaves are forced, lamp: { x, y, z, k, warm }, roll, zoom, push, near }
 // Order of every one of them: the sound goes, the light goes, a breath of nothing, a shape that does not move, and only then the run.
 import { clamp, lerp, ease } from './kit.js';
+import { longHair } from './hair.js';
 const REST = () => ({ on: false, lights: 1, gap: 0, lamp: null, roll: 0, zoom: 1, push: 0, black: 0, run: false });
 export const RUSH = { copy: 4.55, ghost: 1.55, hold: .95 };            // seconds into each at which it reaches you. The sound is cut to these
 const HER = new Set(['pontianak', 'alone', 'tall']);
@@ -13,6 +14,7 @@ export function createAttack({ THREE, people }) {
   // stand them so that the head is exactly there, whatever the body has to do about it
   function put(name, x, y, z, o) {
     if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true }); if (!p) return false;
+    if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
     p.p.wrong = o.wrong; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
     p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; return true;
   }
@@ -26,7 +28,7 @@ export function createAttack({ THREE, people }) {
   return { get out() { return out; }, update(vm, dt, { still = false, soft = false, view = null } = {}) {
     Object.assign(out, REST()); if (view) { cam = view.z; lens = view; } const s = vm.scare, l = vm.phase === 'loss' ? vm.loss : null, gentle = still || soft;
     if (l) {
-      const copy = !l.cause || l.cause === 'copy', at = copy ? RUSH.copy : RUSH.ghost, t = l.t - at, name = HER.has(l.who) || HER.has(l.cause) ? 'her' : l.who, side = l.t && (l.who || '').length % 2 ? 1 : -1;
+      const copy = !l.cause || l.cause === 'copy', at = copy ? RUSH.copy : RUSH.ghost, t = l.t - at, name = HER.has(l.who) || HER.has(l.cause) ? 'her' : l.as || l.who, side = l.t && (l.who || '').length % 2 ? 1 : -1;
       if (t < -1.35 || t > RUSH.hold + .02) return away(), out;
       const wait = ease(clamp((t + 1.05) / .7)), from = { x: side * .10, y: copy ? 1.40 : 1.44, z: 3.3 };
       if (gentle) { const a = ease(clamp((t + 1) / .9)) * (1 - ease(clamp((t - .2) / .5))); out.on = put(name, 0, 1.40, cam - 1.5, { wrong: 1, dim: .5 }); out.lamp = { x: .2, y: 1.0, z: cam - 1.2, k: .35 * a, warm: 1 }; out.lights = 0; return out; }

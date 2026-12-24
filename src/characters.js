@@ -1,5 +1,6 @@
 // The neighbours. createPeople({ THREE, assets, parent }) -> { update(vm, dt, ctx), headOf(id), itemOf(id), pose(who, opts), headFor(who), group, ready }
 import { RESIDENTS } from '../shared/plan.js';
+import { seatOf } from './cast.js';
 import { loadPerson, loadThings } from './characters/load.js';
 import { makePerson } from './characters/person.js';
 import { makeHead } from './characters/head.js';
@@ -10,14 +11,14 @@ export function createPeople({ THREE, assets, parent }) {
   const get = (w) => (w in kits ? null : loadPerson(THREE, assets, w).then((k) => { kits[w] = k; }, (e) => { if (w !== 'her') throw e; kits.her = null; })), kitOf = (who) => kits[seats[who] || who];
   function forget(o) { group.remove(o.group, o.thing.root); }
   // tonight's four: { seat: person }. The others are put out of memory, because a phone has little of it
-  async function use(next) {
-    const mine = ++turn, all = [...Object.values(next), 'her']; if (!all.every((w) => w in kits)) { busy++; try { await Promise.all(all.map(get)); } finally { busy--; } } if (mine !== turn) return;
+  async function use(next, guest = null) {
+    const mine = ++turn, all = [...Object.values(next), 'her', ...(guest ? [guest] : [])]; if (!all.every((w) => w in kits)) { busy++; try { await Promise.all(all.map(get)); } finally { busy--; } } if (mine !== turn) return;
     for (const map of [cast, posed]) for (const [id, o] of map) if (o.kit !== kits[next[o.who] || o.who]) { forget(o); map.delete(id); }
-    seats = { ...next }; const need = new Set([...Object.values(seats), 'her']);
+    seats = { ...next }; const need = new Set(all);
     for (const w in kits) if (kits[w] && !need.has(w)) { const k = kits[w]; delete kits[w]; for (const [n, t] of Object.entries(k.tex)) if (n !== 'hair') t.dispose(); for (const g of [k.body, k.face, k.hair]) g.dispose(); }
   }
   const ready = Promise.allSettled([loadThings(THREE, assets).then((t) => { things = t; }), ...RESIDENTS.map(get)]).then(() => api);
-  const make = (id, who, map = cast) => { let o = map.get(id); if (!o) { if (!things || !kitOf(who)) return null; o = makePerson(THREE, kitOf(who), things, who === 'her' ? 'goh' : who, id); o.kit = kitOf(who); o.who = who; group.add(o.group, o.thing.root); map.set(id, o); } return o; };
+  const make = (id, who, map = cast, as = who) => { let o = map.get(id); if (o && o.kit !== kitOf(as)) { forget(o); map.delete(id); o = null; } if (!o) { if (!things || !kitOf(as)) return null; o = makePerson(THREE, kitOf(as), things, seatOf(who), id); o.kit = kitOf(as); o.who = who; group.add(o.group, o.thing.root); map.set(id, o); } return o; };
   const show = (o, on) => { o.group.visible = o.thing.root.visible = on; };
   const headOf = (id) => { const o = cast.get(id) || posed.get(id); return o && o.group.visible ? o.head : null; };
   const api = {
@@ -29,7 +30,7 @@ export function createPeople({ THREE, assets, parent }) {
       if (!things) return;
       if (vm !== lastVm || vm.t < lastT - 0.5) for (const o of cast.values()) o.reset(); lastVm = vm; lastT = vm.t;                // another night, or the picture that gave it away
       const here = new Set(); dt = Math.min(dt, 0.1);
-      for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who); if (!o) continue; here.add(p.id); if (!o.group.visible) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); }
+      for (const p of vm.people) { if (p.phase === 'gone') continue; const o = make(p.id, p.who, cast, p.as); if (!o) continue; here.add(p.id); if (!o.group.visible) { o.reset(); show(o, true); } o.update(p, vm, dt, ctx, headOf); }
       for (const [id, o] of cast) if (!here.has(id) && o.group.visible) { show(o, false); o.reset(); }
       if (ctx.still !== undefined) { if (ctx.still) api.pose(ctx.still.id || ctx.still.who, ctx.still); else for (const o of posed.values()) show(o, false); }
       for (const o of posed.values()) if (o.group.visible && o.opts && !o.opts.thingOnly && !o.opts.mine) o.update(o.p, o.vm, dt, ctx, headOf);

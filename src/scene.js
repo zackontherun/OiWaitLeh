@@ -66,7 +66,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   const fled = new THREE.Mesh(new THREE.PlaneGeometry(.17, .0765), led); fled.position.set(-.70, 2.365, .02); endS.add(fled);
 
   // ---- the control panel, in pixels
-  const hudC = new THREE.OrthographicCamera(0, 1, 1, 0, -10, 10), panelM = new THREE.ShaderMaterial({ vertexShader: FLAT, fragmentShader: PANEL, ...see, uniforms: { tK: val(P.PK), tL: val(P.PL), uLit: val(0), uDown: val(0), uFade: val(1), kK: col() }, depthTest: false, depthWrite: false }), shadeM = new THREE.ShaderMaterial({ vertexShader: FLAT, fragmentShader: SHADE, uniforms: { uA: val(.9) }, ...see, depthTest: false });
+  const hudC = new THREE.OrthographicCamera(0, 1, 1, 0, -10, 10), panelM = new THREE.ShaderMaterial({ vertexShader: FLAT, fragmentShader: PANEL, ...see, uniforms: { tK: val(P.PK), tL: val(P.PL), uRed: val(0), uLit: val(0), uDown: val(0), uFade: val(1), kK: col() }, depthTest: false, depthWrite: false }), shadeM = new THREE.ShaderMaterial({ vertexShader: FLAT, fragmentShader: SHADE, uniforms: { uA: val(.9) }, ...see, depthTest: false });
   const underM = new THREE.MeshBasicMaterial({ color: 0x010101, depthTest: false, depthWrite: false }), under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), underM), shadeQ = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadeM), panelQ = new THREE.Mesh(new THREE.PlaneGeometry(1.04, .56), panelM); under.renderOrder = 0; shadeQ.renderOrder = 1; panelQ.renderOrder = 2; hudS.add(under, shadeQ, panelQ);
 
   // ---- lights for the people
@@ -143,14 +143,14 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
     if (look.drip && !still) { st.dripT += dt; if (st.dripT > 3.1) st.dripT -= 3.1; const a = st.dripT - .72; lu.uDrip.value.set(look.drip[0], look.drip[1], a, 0); drop.visible = !moving && a < 0 && a > -.72; drop.position.set(look.drip[0], 2.58 - 4.9 * (a + .72) ** 2, look.drip[1]); } else { lu.uDrip.value.z = -1; drop.visible = false; }
     // what the open door lets in, and what glows by itself when nothing else does
     const spill = lvl1 ? [.9, .85, .7] : [.55 * k.T[0] + .5 * k.W[0], .62 * k.T[1] + .34 * k.W[1], .56 * k.T[2] + .2 * k.W[2]];
-    st.press = follow(st.press, vm.button.down ? 1 : 0, vm.button.down ? 40 : 16, dt); st.lit = follow(st.lit, shot === 'title' ? 0 : vm.hush && vm.button.down === !!vm.hush.under ? .10 + (still ? 0 : .07 * Math.sin(t * 5)) : vm.button.lit ? 1 : .018, 9, dt); const ring = st.lit * mix(1, .3, st.cold) * lit;
+    const pushed = vm.button.red && vm.button.lit ? !vm.button.down : vm.button.down; st.press = follow(st.press, pushed ? 1 : 0, pushed ? 40 : 16, dt); st.lit = follow(st.lit, shot === 'title' ? 0 : vm.hush && vm.button.down === !!vm.hush.under ? .10 + (still ? 0 : .07 * Math.sin(t * 5)) : vm.button.lit ? 1 : .018, 9, dt); const ring = st.lit * mix(1, .3, st.cold) * lit;
     const slide = open * .575, red = (inLoss ? .030 : .020) * mix(1, .5, f.black), wide = .10 * st.cd * lit + .022 * f.black + .02 * omen;
     for (const m of [cab, doorL, doorR, glassL, glassR]) { const u = m.uniforms; v(u.kK, cK); v(u.kS, spill, 1.15 * (1 + .5 * st.cd)); u.uTitle.value = st.title; u.uRed.value = red; u.uStrip.value = strip; u.uStripY.value = stripY; u.uEdge.value = L.W / 2 / (view.s * view.z) > .24 ? 1 : 0; v(u.uRing, [1, .52, .20], ring * (.05 + .62 * st.cd)); v(u.uRedWide, [1, .05, .03], wide); }
     doorL.uniforms.uSlide.value.x = glassL.uniforms.uSlide.value.x = -slide; doorR.uniforms.uSlide.value.x = glassR.uniforms.uSlide.value.x = slide; atGlass(vm, moving, open, cK);
     // indicator
     const text = shot === 'title' ? '19' : vm.sign || String(vm.storey), arrow = inLoss && (!f.copy || f.t > 2.2) ? 'u' : vm.phase === 'travel' ? 'd' : '', key = text + arrow; if (key !== st.text) { st.text = key; lamps.image.data.set(bits(text, arrow)); lamps.needsUpdate = true; } led.uniforms.uOn.value = shot === 'title' ? .9 : 1;
     // button and panel
-    const pu = panelM.uniforms; pu.uDown.value = st.press; pu.uLit.value = ring; v(pu.kK, cK.map((c) => Math.max(c, .035 * st.cd * lit)));
+    const pu = panelM.uniforms; pu.uDown.value = st.press; pu.uLit.value = ring; pu.uRed.value = follow(pu.uRed.value, vm.button.red ? 1 : 0, 14, dt); v(pu.kK, cK.map((c) => Math.max(c, .035 * st.cd * lit)));
     // a slam: the lift jumps once and the light drops once. Not for anyone who asked for less
     const slam = !!vm.scare && vm.scare.kind === 'slam' && vm.scare.mode !== 'inside'; if (slam && !st.wasSlam && !still && !hush.soft) st.slam = 0; st.wasSlam = slam; st.slam += dt; const hit = Math.exp(-st.slam * 7.5), drop_ = 1 - .80 * clamp(1.25 - st.slam / .34);
     // lens
@@ -190,7 +190,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   let info = {};
   for (const k in P) R.initTexture(P[k]); aim(); for (const s of [setS, pplS, overS, hudS, endS]) R.compile(s, cam); if (ghosts.overlay && ghosts.overlayCamera) R.compile(ghosts.overlay, ghosts.overlayCamera);   // no hitches later: everything is on the card before the title shows
   return {
-    get lost() { return lost; }, get hurt() { return !!A.run; }, cast: (seats) => people.use(seats), get casting() { return people.busy; },
+    get lost() { return lost; }, get hurt() { return !!A.run; }, cast: (seats, guest) => people.use(seats, guest), get casting() { return people.busy; },
     resize(w, h, d = 1, safe = {}) { dpr = d; L = plan(w, h, safe); st.shot = ''; governor.reset(); resized = true; const c = ghosts.overlayCamera; if (c) { c.left = -w / h / 2; c.right = w / h / 2; c.top = .5; c.bottom = -.5; c.updateProjectionMatrix(); } },
     // title: f = pixels per unit tangent, eye = horizon, gap = where the light stands between the two leaves. strip = the calm floor above the panel, for the words
     render, layout: () => ({ button: { ...L.button }, panelTop: L.panelTop, headTop: L.headTop, strip: { x: 0, y: L.panelTop - L.strip, w: L.W, h: L.strip }, world: { x: 0, y: 0, w: L.W, h: L.panelTop }, title: { x: 0, y: L.safe.top, w: L.W, h: L.title.cy - L.title.f * TOPT - L.safe.top, f: L.title.f, eye: L.title.cy, gap: { x0: L.cx - GAP / 5.975 * L.title.f, x1: L.cx + GAP / 5.975 * L.title.f } } }),

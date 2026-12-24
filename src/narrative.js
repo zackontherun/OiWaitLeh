@@ -1,7 +1,7 @@
 // Chooses the words. Same context, same words; and small talk is never said twice in one sitting.
 import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about } from './dialogue.js';
 import { SWAP, TOLD_BY, FOUND, LAST, afterCopy } from './story.js';
-import { person, castFor, SEATS } from './cast.js';
+import { person, castFor, rulesFor, SEATS } from './cast.js';
 import { HOMECOMING as HOME2, ONE_MISSING as MISSING2, ONE_HOME as HOME1, CALLED, SHE, missedLine } from './dialogue-living.js';
 export * from './story.js';
 
@@ -17,10 +17,11 @@ function fresh(list, id, from, memory) {
 
 // e: { id, who, key, place, n, stop, ride, storey, missed, aboard, about }. A copy is asked for its line in exactly the same way as its neighbour.
 export function lineFor(e, memory = {}) {
-  const w = person(e.who), other = person(e.about || e.who), old = (x) => SEATS.includes(x), ride = Math.max(1, e.ride || memory.ride || 1), r = ride - 1; let text = null;
+  const w = e.as || person(e.who), other = person(e.about || e.who), old = (x) => SEATS.includes(x), ride = Math.max(1, e.ride || memory.ride || 1), r = ride - 1; let text = null;
   if (!NAMES[w]) return null;
   switch (e.key) {
     case 'call.first': case 'call.copy': text = nth(e.lastNight === 'left' && !e.missed ? AGAIN[w] : CALL[w].first, r); break;
+    case 'call.unit': text = nth(UNIT, r + e.stop); break;
     case 'balk': text = nth(BALK[w], r); break;
     case 'call.return': text = nth(CALL[w].back, r); break;
     case 'call.return2': text = nth(CALL[w].back2, r); break;
@@ -45,7 +46,13 @@ export function lineFor(e, memory = {}) {
 // ---- the title and the three things the game ever tells you ----------------------------------------------------------------
 const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
-export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.' };
+export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red. Hold to shut.' };
+const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];
+const RULE = {
+  list: (n) => `Only these four tonight: ${SEATS.map((w) => NAMES[castFor(n)[w]].replace(' ', '\u00a0')).join(', ')}.`, thirteen: () => 'Nobody gets in at the 13th storey. Not even them.',
+  red: () => 'Red button: everything is opposite. Hold to shut, let go to open.', unit: () => 'You never told them your unit number. If they say it, shut.',
+};
+export const ruleCopy = (n) => rulesFor(n).map((r) => RULE[r](n));
 
 // ---- the nights. The line under the name is the only warning anybody gives you, and it is true ------------------------------------
 const NIGHT = [
@@ -56,7 +63,7 @@ const NIGHT = [
   ['12.43', '31 December. They all want to go home.'],
 ];
 const EVERYBODY = ['Everybody who is left is coming down.', 'They have your floor now.', 'Count them. Then count again.', 'You know the rules. So do they.'];
-export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || ['Everybody', nth(EVERYBODY, n - 6)]; return { n, name, line }; }
+export function nightCopy(n) { n = Math.max(1, Math.floor(n) || 1); const [name, line] = NIGHT[n - 1] || ['Everybody', nth(EVERYBODY, n - 6)]; return { n, name, line, rules: ruleCopy(n) }; }
 
 // ---- after a loss: the plain fact first, and only later the way it feels ------------------------------------------------------
 const LOSS = {
@@ -68,13 +75,16 @@ const LOSS = {
   tall: { line: ['You held too long. It bent all the way down.', 'It wanted to see who was pressing.', 'It has found the height of the door.'], evidence: 'It bends while you hold. Let go and it goes back up.' },
   between: { line: ['You let the light go out. It was standing right there.', 'It asked you to let go. You did.', 'It only needed four steps.'], evidence: '' },
   under: { line: ['There was a finger on the button already. You held its hand.', 'It wanted you to hold. You did.', 'It said quick. You were quick.'], evidence: '' },
+  list: { line: ['That one was not on the list.', 'You knew the face. The list did not.'], evidence: 'Four names tonight. Not this one.' },
+  thirteen: { line: ['You opened up at the 13th storey.', 'That is where Lift B stopped. Nobody lives there.'], evidence: 'Look at the number above the door.' },
+  unit: { line: ['It knew your unit number. You never told anybody.', 'Now it knows the way to your door.'], evidence: 'It called you by your unit number.' },
   alone: { line: ['You left everybody. She does not mind.', 'Nobody was with you. Somebody is now.', 'She only takes people who ride alone.'], evidence: 'Hair, hanging from the light. You were riding alone.' },
 };
 const PROP = { goh: 'red wheel', rajan: 'taped corner', sim: 'plant', nurul: 'drink' };
 for (const [seat, w] of Object.entries(castFor(4))) LOSS[w] = { line: [`You let in a second ${NAMES[w]}. The real one was already with you.`, `There are two of ${SHE[w] ? 'her' : 'him'} now.`], evidence: `The same ${PROP[seat]}, outside and inside.` };
 const told = new WeakMap(), losses = {};
 export function lossCopy(loss) {
-  const k = loss && (loss.cause && loss.cause !== 'copy' ? loss.cause : person(loss.who)), c = LOSS[k === 'between' && loss.under ? 'under' : k];
+  const k = loss && (loss.cause === 'rule' ? loss.rule : loss.cause && loss.cause !== 'copy' ? loss.cause : person(loss.who)), c = LOSS[k === 'between' && loss.under ? 'under' : k];
   if (!c) return { line: 'They were already inside.', evidence: 'Look at who is already inside.' };
   if (!told.has(loss)) told.set(loss, (losses[k] = (losses[k] || 0) + 1) - 1);
   return { line: nth(c.line, told.get(loss)), ...(k === 'between' ? { retry: 'Back to the last floor' } : {}), evidence: c.evidence };
