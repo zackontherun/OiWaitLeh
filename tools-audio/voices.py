@@ -3,7 +3,7 @@ import sys, json, subprocess, wave, os
 from kit import *
 from pack import pack, OUT
 from scipy.signal import resample_poly, butter, sosfilt
-NAMES = {'Mdm Goh': 'Madam Go', 'Mr Rajan': 'Mister Rah-jun', 'Uncle Sim': 'Uncle Sim', 'Nurul': 'Noo-rool'}
+NAMES = {'Mdm Goh': 'Madam Go', 'Mr Rajan': 'Mister Rah-jun', 'Uncle Sim': 'Uncle Sim', 'Nurul': 'Noo-rool', 'Mrs Devi': 'Missis Day-vee', 'Wei Jun': 'Way Joon', 'Mr Tan': 'Mister Tahn', 'Kak Yati': 'Kahk Yah-tee'}
 def speak(text, voice, speed, pitch):
     for a, b in NAMES.items(): text = text.replace(a, b)
     subprocess.run(['espeak-ng', '-v', voice, '-s', str(speed), '-p', str(pitch), '-g', '4', '-w', '/tmp/say.wav', text.replace('’', "'")], check=True)

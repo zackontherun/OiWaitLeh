@@ -1,9 +1,10 @@
 // npm run build -> dist/ (static, relative URLs). `--single` also writes dist/single.html with everything inside.
-import esbuild from 'esbuild'; import fs from 'node:fs'; import path from 'node:path';
+import esbuild from 'esbuild'; import zlib from 'node:zlib'; import fs from 'node:fs'; import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..'), dist = path.join(root, process.env.DIST || 'dist');
 fs.rmSync(dist, { recursive: true, force: true }); fs.mkdirSync(dist, { recursive: true });
 const dev = process.argv.includes('--dev');
 await esbuild.build({ entryPoints: [path.join(root, 'src/main.js')], bundle: true, minify: !dev, format: 'esm', target: ['safari16', 'chrome100'], outfile: path.join(dist, 'game.js'), legalComments: 'none', loader: { '.glsl': 'text' }, logLevel: 'warning' });
+await esbuild.build({ entryPoints: [path.join(root, 'src/tv.js')], bundle: true, minify: !dev, format: 'esm', target: ['safari16', 'chrome100'], outfile: path.join(dist, 'tv.js'), legalComments: 'none', logLevel: 'warning' });
 const css = await esbuild.transform(fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8'), { loader: 'css', minify: !dev, target: 'safari16' });
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
@@ -15,7 +16,7 @@ for (const f of ['static/icon.png', 'static/share.jpg', 'static/LICENSE-three.tx
 fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<!--SITE-->', head).replace('/*CSS*/', () => css.code).replace('<!--JS-->', '<script type="module" src="./game.js"></script>'));
 if (process.argv.includes('--single')) {
   const js = fs.readFileSync(path.join(dist, 'game.js'), 'utf8').replace(/<\/script/g, '<\\/script');
-  const pack = '<script>window.__A=' + JSON.stringify(Object.fromEntries(Object.entries(A).map(([k, f]) => [k, fs.readFileSync(f).toString('base64')]))) + '</script>';
+  const pack = '<script>window.__A=' + JSON.stringify(Object.fromEntries(Object.entries(A).map(([k, f]) => [k, (/\.bin$/.test(k) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }) : fs.readFileSync(f)).toString('base64')]))) + '</script>';
   fs.writeFileSync(path.join(dist, 'single.html'), html.replace('<!--SITE-->\n', '').replace('/*CSS*/', () => css.code).replace('<!--JS-->', () => pack + '<script type="module">' + js + '</script>'));
 }
 console.log('built', path.relative(root, dist), 'game.js', (fs.statSync(path.join(dist, 'game.js')).size / 1024 | 0) + 'K', 'assets', (total / 1024 | 0) + 'K', ship.length + ' files');

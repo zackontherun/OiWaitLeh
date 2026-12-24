@@ -1,6 +1,6 @@
 {
   "name": "hold-the-lift",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "A one-button horror game set in an old Singapore lift",
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
@@ -11,7 +11,9 @@
   "dependencies": {
     "@sparticuz/chromium": "^158.0.1",
     "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5",
     "puppeteer-core": "^26.3.0",
+    "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },
   "type": "module",

@@ -108,6 +108,7 @@ export function createUI(root, H) {
   rest.setAttribute('aria-label', SAY.pause); rest.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="u" d="M6.5 3.5v13M13.5 3.5v13"/><path d="M6.5 3.5v13M13.5 3.5v13"/></svg>';
 
   const se = sec('settings', SAY.settings), seHead = el('p', 'head', se, SAY.paused), list = el('ul', 'rows', se);
+  const ruleLi = el('li', 'posted', list);                         // the notice, for anybody who has forgotten it
   const rows = TOGGLES.map(([key, label, hint, flip]) => {
     const b = press('', el('li', '', list)); b.setAttribute('role', 'switch');
     const t = el('span', '', b, label), sm = hint ? el('small', '', t, hint) : null; const v = el('span', 'v', b); v.setAttribute('aria-hidden', 'true');
@@ -115,6 +116,7 @@ export function createUI(root, H) {
     b.addEventListener('click', () => { H.onSettings({ [key]: !H.getSettings()[key] }); if (key === 'reduced') remember(); motion(); show(); if (key === 'captions' && !H.getSettings().captions) wipeCaptions(); });
     return { show };
   });
+  const tvLi = el('li', '', list), tvBtn = press('', tvLi), tvText = el('span', '', tvBtn, 'Play on a TV'); el('small', '', tvText, 'Open this page on a TV or laptop. Your phone is the button.'); const tvV = el('span', 'v', tvBtn, ''); tvBtn.addEventListener('click', () => { close(); H.onTV(); });
   const leaveLi = el('li', '', list), leave = press('', leaveLi, SAY.leave), seDone = press('side mid', se, SAY.done);
   const ni = sec('nights', SAY.nights), niList = el('ul', 'rows', ni), niNote = el('p', 'note', ni), niDone = press('side mid', ni, SAY.back);
   const sh = sec('share', SAY.share), shLine = el('p', 'head', sh), field = el('textarea', '', sh), shDone = press('side mid', sh, SAY.done);
@@ -218,7 +220,7 @@ export function createUI(root, H) {
   for (const b of [seDone, niDone, shDone]) b.addEventListener('click', () => close());
   leave.addEventListener('click', () => { sheet = null; cut(900); if (H.onTitle) { H.onTitle(); sync(); } else location.reload(); });
   function open(s, focus = true) {
-    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leaveLi.hidden = name === 'title'; seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
+    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leaveLi.hidden = name === 'title'; tvLi.hidden = !H.canTV || name !== 'title'; ruleLi.textContent = ''; const posted = (name === 'ride' && ((data.night || {}).rules || night(data.ride || 1).rules)) || []; ruleLi.hidden = !posted.length; for (const r of posted) el('p', '', ruleLi, r); seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
     show(); sync(); if (focus && s !== 'share') page[s].querySelector('button').focus({ preventScroll: true });
   }
   function close() { sheet = null; shownAt = now(); show(); sync(); hold.focus({ preventScroll: true }); }       // so that Space is the lift's button again, and not this one
@@ -401,6 +403,7 @@ export function createUI(root, H) {
     trick(x, n) { if (name !== 'ride' || !x) { if (!x && card.classList.contains('on')) unname(); return; } cardT = -1; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.title); if (x.line) phrases(el('p', '', card), x.line); root.dataset.card = ''; card.classList.add('on'); live.textContent = `${x.title} ${x.line}`; },
     silence: () => wipeCaptions(),
     ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
+    thumb(on) { if (on) { if (sheet) return; down('pad'); } else up('pad'); }, dropThumb: () => { if (fingers.has('pad')) lost('pad'); }, pad(on) { tvV.textContent = on ? SAY.on : ''; mainCue(); },
     teach(key, text) { if (name === 'ride') lesson.set(key ?? null, text); },
     fatal(message) { screen('fatal', { message }); },
     button: () => (/title|loss|evidence|ending/.test(name) ? { lit: !sheet, down: owner !== null } : null),   // the lift's own button is live on these screens too

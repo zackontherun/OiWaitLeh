@@ -10,9 +10,15 @@
 | Lettering of the title | drawn in code | ours |
 | Text face | Overpass, Red Hat | SIL Open Font License 1.1 (`assets/fonts/OFL-Overpass.txt`) |
 | 3D library | three.js | MIT (`LICENSE-three.txt`) |
+| Phone to TV link | PeerJS, and its free public service that introduces the two devices | MIT |
+| QR code | qrcode-generator, Kazuhiko Arase | MIT |
 
-No accounts, no tracking, no network calls after loading. Progress stays on the phone.
+No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere after loading, except when somebody chooses to play on a TV: then the two devices find each other through PeerJS and talk directly.
 
 ## Voices and true faces (2.0.0)
 - The intercom and the whispers were made with espeak-ng (GPL-3.0 tool, a synthesiser; no recorded or cloned voice) and processed by `tools-audio/voices.py`. The tool itself is not shipped.
 - The four true faces were repainted by `tools-faces/faces.py` from this project's own renders.
+
+## New in 3.0.0
+- Mrs Devi, Wei Jun, Mr Tan, Kak Yati and the pale woman: MakeHuman base mesh and targets (CC0), then resculpted, dressed and painted by `blender/people/` as the first four were.
+- `tools-audio/maul.py`: the screams, the bang and the breath are synthesised by that script. No recordings.

@@ -19,7 +19,7 @@ const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function assets(name) {
   const ext = name.split('.').pop(), packed = window.__A && window.__A[name];
   let blob;
-  if (packed) blob = new Blob([b64(packed)], { type: mime[ext] || '' });
+  if (packed) { blob = new Blob([b64(packed)], { type: mime[ext] || '' }); if (ext === 'bin') blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); }
   else { const r = await fetch('./assets/' + name); if (!r.ok) throw new Error('missing asset ' + name); blob = await r.blob(); }
   if (mime[ext]) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); URL.revokeObjectURL(im.src); return im; }
   if (ext === 'json') return JSON.parse(await blob.text());
@@ -32,7 +32,8 @@ let ride = null, plan = null, shot = 'title', shotT = 0, focus = null, stopCheck
 const LINK = self === top && /^https/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';      // the game's own address, when it has one
 const memory = { ride: 0, said: {} };
 const idle = createRide({ ride: 1, seed: 1 }).vm;
-let audio, scene, ui, undrawn = 0;
+let audio, scene, ui, undrawn = 0, tv = null;
+const apart = () => import(new URL('./tv.js', import.meta.url).href);                                 // the TV half is fetched only when somebody wants it
 
 function begin(opts, from = null) {
   casting(opts.ride); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
@@ -53,6 +54,11 @@ const H = {
   onEvidence: () => { if (!ride || !ride.evidence) return; shot = 'evidence'; shotT = 0; focus = ride.evidence.focus; ui.screen('evidence', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, focus, at: (id) => scene.project(id) }); },
   onSettings: (patch) => { Object.assign(set, patch); saveSettings(set); audio.setMute(set.mute); scene.setReduced(!!set.reduced); scene.setSoft?.(!!set.soft); audio.setSoft?.(!!set.soft); },
   getSettings: () => ({ ...set }),
+  canTV: !window.__A && self === top && typeof RTCPeerConnection === 'function',
+  onTV: async () => {
+    if (tv) { tv.stop(); return; }
+    try { const m = await apart(); tv = m.host({ press: () => ui.thumb(true), release: () => ui.thumb(false), lost: () => ui.dropThumb(), joined: () => ui.pad(true), closed: () => { tv = null; ui.dropThumb(); ui.pad(false); }, state: () => { const b = (ride ? ride.vm : idle).button; return 's' + (b.lit ? 'l' : '') + (b.red ? 'r' : ''); } }); } catch { ui.pad(false); }
+  },
 };
 
 function handle(e) {
@@ -74,6 +80,7 @@ function handle(e) {
   }
   if (e.type === 'loss') { ui.ask(null); ui.trick(null); ui.silence(); }
   if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
+  if (tv && ((e.type === 'scare' && e.kind === 'slam') || e.type === 'loss')) setTimeout(() => tv && tv.buzz(400), e.type === 'loss' ? 1500 : (ride.vm.scare?.at || 0) * 1000);
   if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar/.test(e.kind)) ui.silence(); }
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
   if (e.type === 'level1') { shot = 'level1'; shotT = 0; }
@@ -108,6 +115,7 @@ function resize() {
 const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); last = performance.now(); };
 
 (async () => {
+  if (q.has('pad')) return (await apart()).pad(q.get('pad'));               // this phone is only the button
   audio = createAudio(assets, { soft: !!set.soft }); audio.setMute(set.mute);
   ui = createUI(root, H); ui.screen('loading', {});
   scene = await createScene({ canvas, assets, createPeople, createGhosts, reduced: !!set.reduced, soft: !!set.soft });
