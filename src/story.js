@@ -7,11 +7,12 @@
 //   Every night at 12.43 you ride down again. What gets in with you is what is left of them. What stands outside is what fell. Only one of each can go home.
 //   On the 31st the block is emptied, and there will be nobody left who remembers that they asked.
 import { NAMES } from './dialogue.js';
+import { person } from './cast.js';
 
 export const VOICE = 'Intercom';
 const FEW = ['nobody', 'one', 'two', 'three', 'four'];
 const ASK = {
-  who: (e) => `Is ${NAMES[e.about]} in there with you?`,
+  who: (e) => `Is ${NAMES[person(e.about)]} in there with you?`,
   count: (e) => `I see ${FEW[e.n]} of them with you. Correct?`,
   year: () => 'You took this lift that night also. Yes?',
   heard: () => 'They called you to wait. You heard them?',

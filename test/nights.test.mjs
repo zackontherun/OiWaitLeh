@@ -51,7 +51,7 @@ test('nobody can tell from the words: a copy speaks through the same event as it
   const lastNight = { goh: 'left', rajan: 'home', sim: 'left', nurul: 'left' };
   for (let seed = 1; seed < 40; seed++) {
     const e = play({ ride: 2 + (seed % 5), seed, lastNight }, solve).log.events.filter((x) => x.type === 'say'); assert.ok(e.length > 6);
-    for (const x of e) { assert.equal(x.lastNight, lastNight[x.who]); assert.ok(!('copy' in x) && !('cause' in x)); }
+    for (const x of e) { if (x.lastNight) assert.equal(x.lastNight, lastNight[x.who]); assert.ok(!('copy' in x) && !('cause' in x)); }
   }
   const waves = (o) => play({ ride: 2, seed: 5, ...o }, solve).log.events.filter((x) => x.gesture === 'raise').length; assert.ok(waves({}) >= 4); assert.ok(waves({ lastNight }) < waves({}), 'the ones you left do not wave');
 });

@@ -1,6 +1,8 @@
 // Chooses the words. Same context, same words; and small talk is never said twice in one sitting.
 import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about } from './dialogue.js';
 import { SWAP, TOLD_BY, FOUND, LAST, afterCopy } from './story.js';
+import { person, castFor, SEATS } from './cast.js';
+import { HOMECOMING as HOME2, ONE_MISSING as MISSING2, ONE_HOME as HOME1, CALLED, SHE, missedLine } from './dialogue-living.js';
 export * from './story.js';
 
 const nth = (a, i) => a[((i % a.length) + a.length) % a.length];
@@ -15,7 +17,7 @@ function fresh(list, id, from, memory) {
 
 // e: { id, who, key, place, n, stop, ride, storey, missed, aboard, about }. A copy is asked for its line in exactly the same way as its neighbour.
 export function lineFor(e, memory = {}) {
-  const w = e.who, ride = Math.max(1, e.ride || memory.ride || 1), r = ride - 1; let text = null;
+  const w = person(e.who), other = person(e.about || e.who), old = (x) => SEATS.includes(x), ride = Math.max(1, e.ride || memory.ride || 1), r = ride - 1; let text = null;
   if (!NAMES[w]) return null;
   switch (e.key) {
     case 'call.first': case 'call.copy': text = nth(e.lastNight === 'left' && !e.missed ? AGAIN[w] : CALL[w].first, r); break;
@@ -32,10 +34,10 @@ export function lineFor(e, memory = {}) {
       text = (ride > 1 && (e.stop + r) % 2 ? fresh(LATE[w], 'late.' + w, r, memory) : null) || fresh(SMALL[w], 'small.' + w, 0, memory); break;
     case 'inside.after': text = ride === 1 ? ((memory.said ||= {})['after.' + w + 0] = 1, AFTER[w][0]) : fresh(AFTER[w], 'after.' + w, 0, memory); break;
     case 'inside.swap': text = nth(SWAP[w], ride); break;
-    case 'inside.signal': text = nth(SIGNAL[w], r)(about(w, e.about || w)); break;
+    case 'inside.signal': text = nth(SIGNAL[w], r)(old(w) && old(other) ? about(w, other) : other === w ? (SHE[w] ? 'that lady' : 'that man') : CALLED[other]); break;
     case 'l1.out': text = nth(OUT[w], r); break;
-    case 'l1.hold': text = w === 'goh' ? nth(HOLD, r) : 'Come. I hold for you.'; break;
-    case 'l1.missed': text = nth(MISSED[w][e.about || w] || MISSED[w][w], 0); break;
+    case 'l1.hold': text = e.who === 'goh' ? nth(HOLD, r) : 'Come. I hold for you.'; break;
+    case 'l1.missed': text = old(w) && old(other) ? nth(MISSED[w][other], 0) : missedLine[w]; break;
   }
   return text ? { name: e.place === 'out' && !/^l1/.test(e.key) ? null : NAMES[w], text, dur: time(text) } : null;      // through the doors you hear a voice, and nobody tells you whose
 }
@@ -68,9 +70,11 @@ const LOSS = {
   under: { line: ['There was a finger on the button already. You held its hand.', 'It wanted you to hold. You did.', 'It said quick. You were quick.'], evidence: '' },
   alone: { line: ['You left everybody. She does not mind.', 'Nobody was with you. Somebody is now.', 'She only takes people who ride alone.'], evidence: 'Hair, hanging from the light. You were riding alone.' },
 };
+const PROP = { goh: 'red wheel', rajan: 'taped corner', sim: 'plant', nurul: 'drink' };
+for (const [seat, w] of Object.entries(castFor(4))) LOSS[w] = { line: [`You let in a second ${NAMES[w]}. The real one was already with you.`, `There are two of ${SHE[w] ? 'her' : 'him'} now.`], evidence: `The same ${PROP[seat]}, outside and inside.` };
 const told = new WeakMap(), losses = {};
 export function lossCopy(loss) {
-  const k = loss && (loss.cause && loss.cause !== 'copy' ? loss.cause : loss.who), c = LOSS[k === 'between' && loss.under ? 'under' : k];
+  const k = loss && (loss.cause && loss.cause !== 'copy' ? loss.cause : person(loss.who)), c = LOSS[k === 'between' && loss.under ? 'under' : k];
   if (!c) return { line: 'They were already inside.', evidence: 'Look at who is already inside.' };
   if (!told.has(loss)) told.set(loss, (losses[k] = (losses[k] || 0) + 1) - 1);
   return { line: nth(c.line, told.get(loss)), ...(k === 'between' ? { retry: 'Back to the last floor' } : {}), evidence: c.evidence };
@@ -112,10 +116,10 @@ const NEXT = {                                                   // what you not
   none: ['On the stairs, four people. Then five.'],
 };
 export function endingCopy(end, memory = {}) {
-  const saved = (end && end.saved) || [], missed = Object.keys(NAMES).filter((w) => !saved.includes(w)), n = saved.length, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : FOUND[r] || afterCopy(r + 1);
-  const line = n === 4 ? nth(['Mdm Goh is holding the door. This time she is waiting for you.', 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
-    : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? ONE_MISSING[missed[0]] : n === 1 ? ONE_HOME[saved[0]] : PAIR[missed.slice().sort().join(' ')];
-  const people = Object.fromEntries(Object.keys(NAMES).map((w) => [w, { name: NAMES[w], home: saved.includes(w), line: nth(HOMECOMING[w][saved.includes(w) ? 'home' : 'missed'], r) }]));
+  const saved = (end && end.saved) || [], missed = SEATS.filter((w) => !saved.includes(w)), all = { ...ONE_MISSING, ...MISSING2 }, one = { ...ONE_HOME, ...HOME1 }, lives = { ...HOMECOMING, ...HOME2 }, known = missed.every((w) => person(w) === w), n = saved.length, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : FOUND[r] || afterCopy(r + 1);
+  const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
+    : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? all[person(missed[0])] : n === 1 ? one[person(saved[0])] : known ? PAIR[missed.slice().sort().join(' ')] : 'Four stools at the stone table. Two people sit down, and then look at the other two.';
+  const people = Object.fromEntries(SEATS.map((w) => [w, { name: NAMES[person(w)], home: saved.includes(w), line: nth(lives[person(w)][saved.includes(w) ? 'home' : 'missed'], r) }]));
   return { title: last ? last.title : TITLE[n], line: last ? last.line : r < 4 && n ? next : line, people, next: r < 4 && n ? line : next, again: 'Go back up' };
 }
 

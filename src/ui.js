@@ -3,7 +3,8 @@
 import * as N from './narrative.js';
 const words = { ...N };
 
-const NAMES = { goh: 'Mdm Goh', rajan: 'Mr Rajan', sim: 'Uncle Sim', nurul: 'Nurul' };
+import { NAMES as CALLED } from './dialogue.js'; import { castFor, person } from './cast.js';
+const NAMES = new Proxy({}, { get: (_, seat) => CALLED[person(seat)] });                        // whoever has that place tonight
 const ORDER = ['goh', 'rajan', 'sim', 'nurul'];
 const NIGHTS = ['The Red Wheel', 'Frangipani', 'The Tall One', 'No Light', '12.43', 'Everybody'];
 const SAY = {                                                  // used only where the narrative leaves a gap
@@ -281,8 +282,8 @@ export function createUI(root, H) {
     niList.textContent = ''; const save = data.save || {}, all = save.nights || {}, top = save.unlocked || 1;
     for (let n = top; n > Math.max(0, top - 60); n--) {
       const x = night(n), best = all[n], came = (best && best.home) || [], b = press('', el('li', '', niList)), t = el('span', '', b); el('em', '', t, String(n)); t.append(x.name);
-      const p = el('small', '', b); if (!best || !best.plays) p.textContent = x.line || SAY.newest; else for (const w of ORDER) el('i', came.includes(w) ? '' : 'gap', p, NAMES[w]);
-      b.setAttribute('aria-label', `${SAY.night(n)}, ${x.name}. ` + (best && best.plays ? (came.length ? `Home: ${came.map((w) => NAMES[w]).join(', ')}.` : 'Nobody home yet.') : ''));
+      const p = el('small', '', b); if (!best || !best.plays) p.textContent = x.line || SAY.newest; else for (const w of ORDER) el('i', came.includes(w) ? '' : 'gap', p, CALLED[castFor(n)[w]]);
+      b.setAttribute('aria-label', `${SAY.night(n)}, ${x.name}. ` + (best && best.plays ? (came.length ? `Home: ${came.map((w) => CALLED[castFor(n)[w]]).join(', ')}.` : 'Nobody home yet.') : ''));
       b.addEventListener('click', () => { sheet = null; if (H.onNight) go(() => H.onNight(n), true); });
     }
     niList.scrollTop = 0;

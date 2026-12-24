@@ -7,6 +7,7 @@
 // A night is six "tokens", written for perfect play. `compose` turns each one into real people at the moment the lift
 // arrives, from the truth of where everybody is, and bends the plan when a neighbour was left behind.
 import { PLAN, RESIDENTS, SLOTS } from '../shared/plan.js';
+import { castFor } from './cast.js';
 
 export const WHO = {
   //         walking m/s   stands to wave   seconds per storey on the stairs   already half running
@@ -61,7 +62,7 @@ export function newState(ride, seed, lastNight = null) {
     last: '', copied: {}, said: {}, learned: false, omen: false, tries: 0, lost: '', lastNight: {},
     scare: { last: '', n: 0, quiet: 0, slams: 0, met: 0, big: false },      // n: chances so far. met: how many you have seen
   };
-  for (const w of RESIDENTS) { s.truth[w] = { at: 'elsewhere', storey: null, since: 0, missed: 0 }; if (lastNight && lastNight[w]) s.lastNight[w] = lastNight[w]; }
+  for (const w of RESIDENTS) { s.truth[w] = { at: 'elsewhere', storey: null, since: 0, missed: 0 }; if (lastNight && lastNight[w] && castFor(ride)[w] === castFor(Math.max(1, ride - 1))[w]) s.lastNight[w] = lastNight[w]; }
   if (ride > 1) {
     do s.order = shuffle(s, RESIDENTS); while (ride === 2 && s.order[0] === 'goh');      // the second night must not open like the first
     s.tokens = NIGHTS[ride] ? pick(s, NIGHTS[ride]).split(' ') : write(s);
@@ -139,7 +140,7 @@ function first(s, T) {
     case 3: { const w = again && left.length && again % 2 ? left[0] : 'sim'; return { kind: s.truth[w].missed ? 'back' : 'new', cast: [real(s, w)], ghost: { kind: 'glimpse' } }; }
     case 4: {
       const who = (again % 2 ? ['sim', 'rajan'] : ['rajan', 'sim']).find(has);                // never Mdm Goh: she stands where she would hide her own copy
-      return who ? { kind: 'tail', cast: sides(real(s, 'nurul'), copy(who, again > 1 ? 'stairs' : 'corridor', { gap: T.gap.tail[0] })), scare: left.length && !spent ? 'slam' : 'fingers' } : { kind: 'new', cast: [real(s, 'nurul')] };
+      return who ? { kind: 'tail', cast: sides(real(s, 'nurul'), copy(who, again > 1 ? 'stairs' : 'corridor', { gap: T.gap.tail[0] })), scare: s.scare.met ? 'fingers' : 'extra' } : { kind: 'new', cast: [real(s, 'nurul')] };
     }
     default: {
       if (!left.length) { const w = ['sim', 'rajan', 'nurul'][again % 3]; return { kind: again % 2 ? 'stairs' : 'copy', cast: [copy(w, again % 2 ? 'stairs' : 'corridor')], signal: voice(s, w, true), grace: seeAll, scare: spent ? null : 'slam' }; }
@@ -224,7 +225,7 @@ export function chooseScare(s, x) {
   if (!by || (!s.aboard.length && s.stop > 1)) return null;
   const pool = { ...POOL[by], ...(x.kind === 'pcopy' ? { scratch: 3 } : {}) }, left = s.tokens.slice(s.stop + 1).filter((t) => refuses(read(t).kind)).length; m.n++;
   const never = s.ride > 3 && (s.seed + s.ride) % 4 === 0, must = !never && !m.slams && !left && by !== 'tall', r = roll(s), q = roll(s);
-  if (!must && r < 0.34 && m.quiet < 2) { m.quiet++; return null; }
+  if (!must && r < 0.46 && m.quiet < 2) { m.quiet++; return null; }
   for (const k in pool) if (k === m.last || (LOUD[k] && (never || m.slams || (m.n === 1 && left))) || (must && !LOUD[k])) delete pool[k];
   const sum = Object.values(pool).reduce((a, b) => a + b, 0); let at = q * sum;
   for (const k in pool) if ((at -= pool[k]) < 0) { m.quiet = 0; return k; }

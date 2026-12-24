@@ -56,7 +56,7 @@ function patch(m, THREE, u, kind) {
 }
 // one set of materials per body, all sharing the same pictures and programs
 export function materialsFor(THREE, kit) {
-  const u = uniformsFor(); u.uAim.value = new THREE.Vector2(); u.uIris.value = new THREE.Color(...kit.iris); u.uFace.value = kit.fill || 1; u.uWear.value = kit.who === 'nurul' ? 1.22 : 1; const base = { metalness: 0, roughness: 1 };
+  const u = uniformsFor(); u.uAim.value = new THREE.Vector2(); u.uIris.value = new THREE.Color(...kit.iris); u.uFace.value = kit.fill || 1; u.uWear.value = /nurul|yati/.test(kit.who) ? 1.22 : 1; const base = { metalness: 0, roughness: 1 };
   return { u,
     body: patch(new THREE.MeshStandardMaterial({ ...base, map: kit.tex.map, normalMap: kit.tex.normalMap, roughnessMap: kit.tex.roughnessMap }), THREE, u, 'body'),
     face: patch(new THREE.MeshStandardMaterial({ ...base, map: kit.tex.face, normalMap: kit.tex.faceN, roughnessMap: kit.tex.faceR }), THREE, u, 'face'),

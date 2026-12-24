@@ -6,6 +6,7 @@ import { createPeople } from './characters.js';
 import { createGhosts } from './ghosts.js';
 import { createUI } from './ui.js';
 import * as N from './narrative.js';
+import { setNight } from './cast.js';
 import { createAudio } from './audio.js';
 
 const q = new URLSearchParams(location.search), TEST = q.has('test');
@@ -33,7 +34,7 @@ const idle = createRide({ ride: 1, seed: 1 }).vm;
 let audio, scene, ui, undrawn = 0;
 
 function begin(opts, from = null) {
-  ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
+  scene.cast(setNight(opts.ride)); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
   shot = 'ride'; shotT = 0; focus = null; memory.ride = opts.ride;
   ui.screen('ride', { ride: opts.ride, night: N.nightCopy?.(opts.ride), retry: !!from });
 }
@@ -89,7 +90,7 @@ function thumbBetween() {
 }
 function step(dt, draw = true) {
   shotT += dt; if (TEST && window.G && window.G.auto) thumbBetween();
-  if (ride && !paused && !scene.lost && shot !== 'evidence') { ride.tick(dt); for (const e of ride.drain()) handle(e); }
+  if (ride && !paused && !scene.lost && !scene.casting && shot !== 'evidence') { ride.tick(dt); for (const e of ride.drain()) handle(e); }
   const vm = shot === 'evidence' ? ride.evidence.vm : ride ? ride.vm : idle;
   const b = ui.button && ui.button(); if (b) Object.assign(vm.button, b);
   audio.frame(vm, dt); ui.tick(dt, vm); undrawn += dt; if (draw) { scene.render(vm, undrawn, { shot, shotT, focus }); undrawn = 0; root.classList.toggle('hurt', scene.hurt); } else scene.debug.people.update(vm, dt, { shot, shotT, focus });
@@ -112,7 +113,7 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  ui.screen('title', { copy: N.titleCopy, save });
+  await scene.cast(setNight(forced ? forced.ride : save.unlocked)); ui.screen('title', { copy: N.titleCopy, save });
   // Tests drive the clock by hand: ?test=1 exposes window.G and does not start requestAnimationFrame.
   if (TEST) window.G = { step, auto: 0, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
   if (TEST) { step(0); document.documentElement.dataset.ready = '1'; } else { last = performance.now(); requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; }
