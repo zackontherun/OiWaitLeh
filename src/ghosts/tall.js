@@ -25,7 +25,7 @@ function makeLeg(geo, mat) {
     foot.position.copy(a); foot.rotation.set(0, yaw, 0); shin.quaternion.copy(foot.quaternion).invert().multiply(q.setFromUnitVectors(UP, k)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw + roll)); q.copy(foot.quaternion).multiply(shin.quaternion).invert(); thigh.quaternion.setFromUnitVectors(UP, h.applyQuaternion(q)); } };
 }
 export function makeTall(map) {
-  const g = new THREE.Group(); g.name = 'tall'; const mat = new THREE.MeshStandardMaterial({ color: 0xa8a597, vertexColors: true, roughness: .82 }), geo = legGeometry(), L = makeLeg(geo, mat), R = makeLeg(geo, mat); g.add(L.mesh, R.mesh);
+  const g = new THREE.Group(); g.name = 'tall'; const mat = new THREE.MeshStandardMaterial({ color: 0x6b6960, vertexColors: true, roughness: .82 }), geo = legGeometry(), L = makeLeg(geo, mat), R = makeLeg(geo, mat); g.add(L.mesh, R.mesh);
   const F = makeFingers(9, { r: .0135 }); F.mesh.name = 'tall fingers'; F.mat.color.setHex(0xe2e6da); F.mat.roughness = .7; g.add(F.mesh);
   const FX = [[-.500, .44], [-.420, .52], [-.338, .54], [-.255, .48], [.165, .42], [.255, .52], [.340, .54], [.420, .49], [.500, .38]], ORD = [2, 1, 0, 3, 6, 5, 7, 4, 8];
   const hair = cardMaterial(map, [.001, .002, .398, .998], [.013615, .002896, .009247], { T: 2.2, R: 16, C: 2.3 }), hm = new THREE.Mesh(plane(1, 1, 14, [.2, .7, .45], (j) => ({ x: [-.30, .31, -.24][j], y: 0, z: [-.115, -.10, -.17][j], w: [.34, -.32, .40][j], h: [1.15, 1.02, 1.36][j], u0: 0, u1: 1 })), hair), face = cardMaterial(map, [.403, .002, .998, .998], [.002413, .000382, .0433], { T: 2.2, R: 16, C: 2.3 }), fm = new THREE.Mesh(plane(1.05, 2.10, 6), face); hm.renderOrder = 5; fm.renderOrder = 4; hm.frustumCulled = fm.frustumCulled = false; g.add(fm, hm);

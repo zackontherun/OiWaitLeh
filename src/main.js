@@ -131,4 +131,4 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   // Tests drive the clock by hand: ?test=1 exposes window.G and does not start requestAnimationFrame.
   if (TEST) window.G = { step, auto: 0, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
   if (TEST) { step(0); document.documentElement.dataset.ready = '1'; } else { last = performance.now(); requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; }
-})().catch((e) => { console.error(e); if (ui) ui.fatal(); else root.textContent = 'The lift is out of service on this phone.'; });
+})().catch((e) => { console.error(e); if (ui) ui.fatal(); else root.textContent = 'This phone cannot run the lift. Update your browser, or try another phone.'; });

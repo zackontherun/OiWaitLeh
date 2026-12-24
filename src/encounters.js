@@ -48,7 +48,7 @@ const refuses = (k) => THREAT.has(k) || PALE.has(k) || RULE.has(k);             
 export const questions = (x) => [KINDS[x.kind][1], x.signal && 'voice', x.cabin && 'memory', x.red && 'thumb'].filter(Boolean);
 
 export const NIGHTS = {
-  2: ['new guest pont tail race new!', 'new pont tail guest race! new', 'new pont new guest race tail', 'new pont new tail! guest race'],
+  2: ['new guest pont tail race new!', 'new pont tail guest race! new', 'new copy pont pair guest race', 'new pont new guest race tail', 'new pont new tail! guest race'],
   3: ['new tall thirteen new! tcopy tail', 'new new thirteen tall copy! tail', 'new tail thirteen tall stairs new!', 'new tall thirteen tail! tcopy race'],
   4: ['new new^ copy% tall tail* stairs^!', 'new copy^ new% race stairs*^ tail', 'new new* copy^ race! front% back', 'new tail* pont% new^ stairs^% tall'],
 };

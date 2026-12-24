@@ -18,14 +18,14 @@ export const TUNING = {
   door: {
     open: 0.9, close: 1.6, entry: 0.45,
     grace: 2.4, graceFirst: 4.5, graceRead: 3.4,      // graceRead: stops where something inside the cabin has to be noticed too
-    afterCancel: 1.2, afterLast: 0.9, graceEmpty: 0.9, // the call that came in; nobody left to wait for; nobody at all
+    afterCancel: 1.2, afterLast: 0.9, graceEmpty: 0.9, graceStands: 6.4, // the call that came in; nobody left to wait for; nobody at all
     sensor: 0.42, sensorFor: 0.6,                     // below entry, the leaves wait for the heel of whoever just stepped in
     wide: 0.8,                                        // somebody shut out steps up again only when the leaves are this far apart
     buzzer: 5,
   },
-  walk: { acc: 2.4, dec: 3.0, back: 0.9, crawl: 0.1, sill: 0.72, sillFrom: 0.9, steps: 0.88, stepsFrom: 2.95, hesitate: 0.2, hesitateTo: 0.5, hurry: 0.42, hurryIn: 0.25, queue: 0.62 },
+  walk: { acc: 2.4, dec: 3.0, back: 0.9, crawl: 0.1, sill: 0.72, sillFrom: 0.9, steps: 0.88, stepsFrom: 2.95, hesitate: 0.2, hesitateTo: 0.5, hurry: 0.42, hurryIn: 0.25, run: 1.75, runTo: 2.4, queue: 0.62 },
   see: { corridor: 5.0, stairs: 4.6, near: 0.35, before: 0.4 },     // metres before the sill; seconds, for somebody already standing there; seconds before the doors would start to shut
-  halt: { corridor: 4.75, stairs: 2.7, breath: 0.6, wary: [1.1, 0.5], balk: [1.25, 2.6] },  // where they stop to wave, to get their breath back, to look at you, to look at somebody behind you
+  halt: { corridor: 4.75, stairs: 2.7, breath: 0.6, wary: [1.1, 0.5], balk: [1.25, 2.6], stands: [2.3, 4.2] },  // where they stop to wave, to get their breath back, to look at you, to look at somebody behind you
   gap: { tail: [3.0, 2.25], pair: [1.3, 2.0], front: [1.4, 2.2], check: 0.1 },   // seconds between two people reaching the sill; tail tightens from night 1 to 8
   late: 1.1,                 // from night 2 on, up to this long before anybody rounds the corner
   margin: 0.4,               // nobody can reach the sill unaided: this much after the last moment a doing-nothing door lets them in
@@ -46,7 +46,7 @@ export const TUNING = {
     fingers: { from: 0.35, to: 0.02, reach: 2.8, level: 2 }, hush: 0.5, gap: 0.62,        // hush: silence after a scare before anybody speaks
   },
   unease: { night: [0.04, 0.16, 0.28, 0.4, 0.52, 0.6], down: 0.36, deck: 0.35 },
-  gesture: { raise: 1.5, signal: 2.6, make_room: 1.1, look_back: 1.8, grip: 4, hold_door: 99 },
+  gesture: { raise: 1.5, signal: 2.6, make_room: 1.1, make_way: 5, look_back: 1.8, grip: 4, hold_door: 99 },
   time: { intro: 2.0, introLater: 1.2, introRule: 4.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.1], travelTalk: [5.0, 4.2], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
   world: { leg: 77, start: 43 },                       // seconds the tired old lift takes for three storeys; 12.43 am
   // One clock for every way it can end. copy: a frozen, silent beat, two things moving as one, both turn, both wrong, dark, close. ghosts: the face is there at `face`, then the light comes back and everybody is looking at you
@@ -65,7 +65,7 @@ function walk(b, stopAt) {
   const w = T.walk, me = WHO[b.who], halt = b.halts.length ? b.halts[0] : null;
   if (halt && b.d <= halt.d + 0.012) { b.v = 0; if ((halt.t -= H) <= 0) b.halts.shift(); return; }
   if (stopAt !== null && b.d < stopAt - 0.012) { b.v = toward(b.v, -w.back, 2 * w.dec * H); b.d = Math.min(stopAt, b.d - b.v * H); return; }      // too close to leaves that will meet: half a step back
-  let want = me.speed * (1 + w.hurry * b.rush);
+  let want = me.speed * (1 + w.hurry * b.rush) * (b.runs && b.d > w.runTo ? w.run : 1);
   if (b.path === 'stairs' && b.d > w.stepsFrom) want *= w.steps;
   if (b.d < w.sillFrom) want *= w.sill + (1 - w.sill) * (b.d / w.sillFrom);
   if (b.hes > 0) want *= w.hesitateTo;
@@ -77,9 +77,10 @@ function walk(b, stopAt) {
   if (end !== null && b.d < end) { b.d = end; b.v = 0; }
 }
 const body = (c) => {
-  const near = c.near ? WHO[c.who].speed * 3.1 : 0, at = T.halt[c.path], t = c.path === 'stairs' ? (c.puffed ? T.halt.breath : 0) : WHO[c.who].pause, halts = t && !near ? [{ d: at, t }] : [];
+  const near = c.near ? WHO[c.who].speed * 3.1 : 0, at = T.halt[c.path], t = c.runs ? 0 : c.path === 'stairs' ? (c.puffed ? T.halt.breath : 0) : WHO[c.who].pause, halts = t && !near ? [{ d: at, t }] : [];
   if (c.balk) halts.push({ d: T.halt.balk[0], t: T.halt.balk[1], at: c.balk }); else if (c.wary) halts.push({ d: T.halt.wary[0], t: T.halt.wary[1] });
-  return { who: c.who, path: c.path, d: near || PATH_LEN[c.path], v: 0, rush: 0, hes: 0, brake: false, halts };
+  if (c.stands) halts.push({ d: T.halt.stands[0], t: T.halt.stands[1], stands: true });
+  return { who: c.who, path: c.path, runs: !!c.runs, d: near || PATH_LEN[c.path], v: 0, rush: 0, hes: 0, brake: false, halts };
 };
 function walkOn(b, until = EPS) { let n = 0; while (b.d > until && n < 3600) { walk(b, null); n++; } return n * H; }
 export const walkTime = (c, until) => walkOn(body(c), until);
@@ -170,7 +171,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     vm.people = vm.people.filter((p) => p.phase === 'aboard'); bodies.clear(); best = {}; watch = []; opened = false; locked = false; idle = 0; sT = 0; refused = null; hunt = null; mind = null; uneven = false; hushed = []; lunged = false;
     vm.ghost = null; vm.petals = false; vm.scare = null; vm.dip = 0; vm.feed = null;
     if (s.stop === 6) return;
-    spec = compose(s, T); if (s.lied) { s.lied = false; if (spec.cast.length) spec.cabin = true; } vm.dark = !!spec.dark; haunt = spec.scare; if (!spec.cast.length && !spec.ghost) spec.grace = T.door.graceEmpty;
+    spec = compose(s, T); if (s.lied) { s.lied = false; if (spec.cast.length) spec.cabin = true; } vm.dark = !!spec.dark; haunt = spec.scare; if (!spec.cast.length && !spec.ghost) spec.grace = T.door.graceEmpty; running();
     // The first to arrive cannot make it on a door nobody is holding. A second one follows at an exact distance in time.
     const shutsAt = T.door.open + spec.grace * slow, soonest = shutsAt + SHUTTING + T.margin;
     let sill = 0;
@@ -247,11 +248,17 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     else if (q !== p && outside(q) && q.d < b.d && narrow && q.d < 1) stopAt = PLAN.standBlocked + T.walk.queue;
     walk(b, stopAt);
     if (b.d <= 0 && vm.door.open >= T.door.entry) return cross(p, b);
-    b.d = Math.max(0, b.d); p.d = b.d; p.v = b.v; p.hurry = Math.max(WHO[p.who].hurry, b.rush);
+    b.d = Math.max(0, b.d); p.d = b.d; p.v = b.v; p.hurry = Math.max(WHO[p.who].hurry, b.rush, c.runs && b.d > T.walk.runTo ? 1 : 0);
     const halt = b.halts[0];
     if (stopAt !== null && Math.abs(b.d - stopAt) < 0.03) { if (p.phase !== 'blocked') { phase(p, 'blocked'); p.v = b.v = 0; gesture(p, null); p.look = 'you'; emit('blocked', { id: p.id, who: p.who }); } }
     else if (stopAt === null || p.phase !== 'blocked') { const stands = halt && b.v === 0 && b.d <= halt.d + 0.012; phase(p, stands ? 'wait' : 'approach'); if (c.balk && b.saw) balk(p, b, stands && halt.at); }
+    if (halt && halt.stands && b.v === 0 && !b.stood && p.phase === 'wait') { b.stood = true; p.look = 'you'; gesture(p, null); emit('stands', { id: p.id, who: p.who }); const own = person(p.who); if (own && vm.t - lastSaid > 0.8) say(own, 'inside.dont', 'in'); }
     if (c.copy && !best[p.id]?.sure) consider(p);
+  }
+  // Somebody comes round the corner running. Neighbours do that. But if they are standing beside you already, the one outside stops, and only looks.
+  function running() {
+    const c = spec.cast[0]; if (night < 2 || spec.cast.length !== 1 || spec.ghost || spec.dark || c.rule || c.near || c.path !== 'corridor' || c.who === 'nurul') return;
+    if (c.copy) { if (!s.stood) { s.stood = true; c.runs = c.stands = true; spec.grace = T.door.graceStands; } } else if ((s.seed + night + s.stop) % 2 === 0) c.runs = true;
   }
   // They will not get in: they are looking at somebody who is already here. A moment later you see why.
   function balk(p, b, at) {
@@ -375,7 +382,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (!s.aboard.length && s.stop === T.alone.omenAfter) { s.omen = true; emit('omen'); }
     const taken = !s.aboard.length && s.stop >= T.alone.takenAfter;
     const crowd = inside(), sorry = crowd.length && s.missedNow;
-    for (const p of crowd) p.look = sorry ? 'you' : null;           // they saw you do that
+    for (const p of crowd) p.look = sorry || (s.lastNight[p.who] === 'left' && s.stop % 2) ? 'you' : null;           // they saw you do that. Or they remember last night
     s.missedNow = false;
     const lines = hushed; hushed = [];
     if (crowd.length && vm.stop < 6 && !calm) {
@@ -437,7 +444,8 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function miss(who) { const tr = s.truth[who]; tr.missed++; tr.at = 'stairs'; tr.storey = vm.storey; tr.since = s.world; s.missedNow = true; emit('missed', { who }); }
   function travel() {
     const L = legs;
-    if (!L.off && vm.phaseT >= L.rest) { L.off = true; vm.people = vm.people.filter((p) => p.phase !== 'gone'); vm.ghost = null; vm.petals = false; vm.dark = false; emit('travel_start', { from: L.from, to: vm.nextStorey }); if (night === 1 && s.stop === 1) teach('rule'); }
+    if (!L.off && vm.phaseT >= L.rest) { L.off = true; vm.people = vm.people.filter((p) => p.phase !== 'gone'); vm.ghost = null; vm.petals = false; vm.dark = false; emit('travel_start', { from: L.from, to: vm.nextStorey }); if (night === 1 && s.stop === 1) teach('rule'); const g = person('goh'); if (g && !L.x && !L.feed && (night === 1 ? s.stop === 0 : s.stop === 4 && (s.seed + night) % 3 === 0)) L.way = g; }
+    if (L.way && vm.travel > 0.22 && L.way.phase === 'aboard') { const g = L.way; L.way = null; g.look = 'nobody'; gesture(g, 'make_way'); }      // she moves over for somebody. There is nobody there
     if (L.scare && vm.phaseT >= L.scare.at) { const c = L.scare; L.scare = null; frighten(c.kind, c.who, undefined, c.mode); }
     if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) emit('feed', { kind: L.feed.kind }); L.feed.on = on; vm.feed = L.feed; }
     if (L.off && L.x && meanwhile(L.x)) return;

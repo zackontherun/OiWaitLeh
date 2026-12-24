@@ -8,7 +8,7 @@ const NAMES = new Proxy({}, { get: (_, seat) => CALLED[person(seat)] });        
 const ORDER = ['goh', 'rajan', 'sim', 'nurul'];
 const NIGHTS = ['The Red Wheel', 'Frangipani', 'The Tall One', 'No Light', '12.43', 'Everybody'];
 const SAY = {                                                  // used only where the narrative leaves a gap
-  loading: 'The lift is coming.', slow: 'It is taking a while. It may be the connection.', broken: 'The lift is out of service on this phone.', reload: 'Try again',
+  loading: 'The lift is coming.', slow: 'It is taking a while. It may be the connection.', broken: 'This phone cannot run the lift. Update your browser, or try another phone.', reload: 'Try again',
   tagline: ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'],
   begin: 'Hold to begin', again: 'Keep holding', ready: 'Let go', phones: 'Headphones help. Some scares are sudden.',
   goal: 'Get your neighbours downstairs.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets out before Level 1.',

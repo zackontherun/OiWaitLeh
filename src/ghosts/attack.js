@@ -78,8 +78,8 @@ export function createAttack({ THREE, people }) {
     }
     // In the glass of the doors, over your shoulder. No sound to it, no cue: she is a little nearer each time, and nobody has said she is there
     const b = vm.behind; if (b && b.a > .01 && vm.phase === 'travel') {
-      const a = ease(b.a), side = vm.night % 2 ? 1 : -1, size = lerp(.34, 1.45, b.k * b.k * .75 + b.k * .25); out.sag = .55 * a;
-      out.on = put('her', side * lerp(.262, .250, b.k), lerp(1.45, 1.47, b.k), .05, { scale: size, wrong: .8, shape: .22, mouth: -.35, gape: .10 * b.k, tilt: side * lerp(.02, .20, b.k), face: side * -.10, dim: 0, pane: a * lerp(.55, .95, b.k) }); return out;
+      const a = ease(b.a), side = vm.night % 2 ? 1 : -1, size = lerp(.34, 1.45, b.k * b.k * .75 + b.k * .25); out.sag = .72 * a;
+      out.on = put('her', side * lerp(.318, .352, b.k), lerp(1.45, 1.47, b.k), .05, { scale: size, wrong: .8, shape: .22, mouth: -.35, gape: .10 * b.k, tilt: side * lerp(.02, .20, b.k), face: side * -.10, dim: 0, pane: a * lerp(.13, .34, b.k) }); return out;
     }
     away(); return out;
   } };

@@ -37,6 +37,7 @@ export function lineFor(e, memory = {}) {
     case 'inside.friend': { const set = FRIEND[Math.min(r, FRIEND.length - 1)]; text = nth(set, e.stop + e.who.length + r); break; }
     case 'inside.swap': text = nth(SWAP[w], ride); break;
     case 'inside.left': text = ride === 3 ? `Where did ${NAMES[other]} go? The ${LEFT[e.about]} is still here.` : nth(GONE, ride); break;      // said out loud once. After that you have to notice
+    case 'inside.dont': text = nth(DONT, r + e.stop); break;
     case 'left': text = nth(LEFT_BEHIND, r * 2 + e.stop); break;
     case 'inside.signal': text = nth(SIGNAL[w], r)(old(w) && old(other) ? about(w, other) : other === w ? (SHE[w] ? 'that lady' : 'that man') : CALLED[other]); break;
     case 'l1.out': text = nth(OUT[w], r); break;
@@ -53,6 +54,7 @@ export const wornCopy = 'You lied. One of the lights goes out, and stays out.';
 export const teachCopy = { goal: 'Get at least three neighbours home. All four, if you can.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
 export const youCopy = { name: null, text: 'Oi! Wait leh!' };
 const GONE = ['Eh?', 'I didn’t see anything.', null, 'Don’t look at the empty space.', null];
+const DONT = ['Don’t hold.', 'Let go. Please.', 'Don’t look at it.'];
 const LEFT_BEHIND = ['Never mind. I take the stairs. See you lower down.', 'Aiyo. I walk down. Wait for me below.', 'Okay, okay. I catch you at the next one.'];
 const LEFT = { goh: 'trolley', rajan: 'box', sim: 'plant' };
 const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];

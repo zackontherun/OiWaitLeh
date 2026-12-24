@@ -13,10 +13,10 @@ float htlN(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
 float htlNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(htlN(i), htlN(i + vec2(1., 0.)), f.x), mix(htlN(i + vec2(0., 1.)), htlN(i + 1.), f.x), f.y); }
 // p: angle from the axis of the eye. The ball turns, the lids and the light do not.
 vec3 htlEye(vec2 p, out float gloss, out float spark) {
-  float r = length(p), a = atan(p.y, p.x), w = uWrong, px = max(fwidth(r), .004), R = mix(.455, 1.28, w * w * (1.6 - .6 * w)), P = mix(.185, 1.1, smoothstep(.05, .75, w)); vec2 q = p + uAim;
+  float r = length(p), a = atan(p.y, p.x), w = uWrong, px = max(fwidth(r), .004), R = mix(.53, 1.28, w * w * (1.6 - .6 * w)), P = mix(.25, 1.1, smoothstep(.05, .75, w)); vec2 q = p + uAim;
   float veins = smoothstep(.52, .78, htlNoise(vec2(a * 5.5, r * 5.)) * .6 + htlNoise(vec2(a * 17. + 3.2 * r, r * 11.)) * .5) * smoothstep(.40, .95, r);
-  vec3 white = mix(vec3(.60, .555, .49), vec3(.42, .20, .16), clamp(veins * .55 + .30 * smoothstep(.62, 1.05, abs(q.x)), 0., 1.)); white = mix(white, white * vec3(.62, .60, .58), w);
-  float fib = htlNoise(vec2(a * 14., r * 6.)) * .6 + htlNoise(vec2(a * 37., r * 9.)) * .4; vec3 iris = uIris * (.42 + 1.05 * fib) * mix(1.25, .45, smoothstep(R * .55, R, r)); iris *= 1. + .9 * smoothstep(.15, -.35, p.y) * smoothstep(P, P + .1, r) * (1. - w);
+  vec3 white = mix(vec3(.47, .43, .38), vec3(.42, .20, .16), clamp(veins * .55 + .30 * smoothstep(.62, 1.05, abs(q.x)), 0., 1.)); white = mix(white, white * vec3(.62, .60, .58), w);
+  float fib = htlNoise(vec2(a * 14., r * 6.)) * .6 + htlNoise(vec2(a * 37., r * 9.)) * .4; vec3 iris = uIris * .55 * (.42 + 1.05 * fib) * mix(1.25, .45, smoothstep(R * .55, R, r)); iris *= 1. + .9 * smoothstep(.15, -.35, p.y) * smoothstep(P, P + .1, r) * (1. - w);
   iris = mix(iris, vec3(.004, .003, .003), 1. - smoothstep(P - px, P + px + .015, r)); iris = mix(iris, vec3(.004, .0035, .004), smoothstep(.15, .7, w)); vec3 c = mix(iris, white, smoothstep(R - .028 - px, R + .022 + px, r));
   float lid = 1. - .74 * smoothstep(-.02, .40, q.y) - .42 * smoothstep(.10, .42, -q.y) * .8 - .35 * smoothstep(.45, .95, abs(q.x)); c *= clamp(lid, .16, 1.);
   float px2 = max(fwidth(q.x), .004); spark = (1. - smoothstep(.052, .070 + px2, length((q - vec2(-.135, .165)) * vec2(1., 1.25)))) + .30 * (1. - smoothstep(.02, .04 + px2, length(q - vec2(.16, -.17)))) + .10 * smoothstep(.055, .0, abs(q.y + .255 - .28 * q.x * q.x)) * smoothstep(.75, .3, abs(q.x));
