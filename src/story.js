@@ -22,7 +22,7 @@ const ASK = {
 };
 export const askCopy = (e) => ({ text: ASK[e.key](e), how: e.key === 'name' ? 'It is behind you. Hold to turn around.' : 'Hold for yes. Hands off for no.' });
 const TOLD = {
-  who: { right: ['Okay. Don’t let anyone else in.', 'Good. Keep them there.', 'I thought so. Carry on.'], wrong: ['Then who am I looking at?', 'You lie. I can see inside.', 'She heard you say that.'] },
+  who: { right: ['Okay. Don’t let anyone else in.', 'Good. You are paying attention.', 'I thought so. Carry on.'], wrong: ['Then who am I looking at?', 'You lie. I can see inside.', 'She heard you say that.'] },
   count: { right: ['Good. Keep counting.'], wrong: ['Count again. It is counting you.', 'Wrong. One of them is not breathing.'] },
   name: { right: ['Good. Never turn around.'], wrong: ['You should not have looked.'] },
   year: { yes: 'And they took the other one.', no: 'The camera says yes.' },

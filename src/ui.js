@@ -220,7 +220,7 @@ export function createUI(root, H) {
   for (const b of [seDone, niDone, shDone]) b.addEventListener('click', () => close());
   leave.addEventListener('click', () => { sheet = null; cut(900); if (H.onTitle) { H.onTitle(); sync(); } else location.reload(); });
   function open(s, focus = true) {
-    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leaveLi.hidden = name === 'title'; tvLi.hidden = !H.canTV || name !== 'title'; ruleLi.textContent = ''; const posted = (name === 'ride' && ((data.night || {}).rules || night(data.ride || 1).rules)) || []; ruleLi.hidden = !posted.length; for (const r of posted) el('p', '', ruleLi, r); seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
+    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leaveLi.hidden = name === 'title'; tvLi.hidden = !H.canTV || name !== 'title'; ruleLi.textContent = ''; const posted = (name === 'ride' && ((data.night || {}).rules || night(data.ride || 1).rules)) || []; ruleLi.hidden = !posted.length; if (posted.length) faces(ruleLi, (data.night || {}).faces || night(data.ride || 1).faces); for (const r of posted) el('p', '', ruleLi, r); seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
     show(); sync(); if (focus && s !== 'share') page[s].querySelector('button').focus({ preventScroll: true });
   }
   function close() { sheet = null; shownAt = now(); show(); sync(); hold.focus({ preventScroll: true }); }       // so that Space is the lift's button again, and not this one
@@ -241,10 +241,10 @@ export function createUI(root, H) {
     const sides = (!sheet && { loss: [SAY.fresh, data.evidence ? SAY.missed : ''], evidence: [SAY.back, mainWords], ending: [backWords, SAY.share] }[name]) || ['', ''];
     [left, right].forEach((b, i) => { if (sides[i]) b.textContent = sides[i]; b.hidden = !sides[i]; });
     gear.hidden = !!sheet || !/title|loss|ending/.test(name); hold.hidden = !!sheet || /loading|fatal/.test(name); rest.hidden = !!sheet || name !== 'ride' || !!(vmNow && vmNow.loss);
-    cue.hidden = !!sheet;
+    cue.hidden = capBox.hidden = !!sheet;
   }
   let lastLoss = {}, backWords = '', slow = 0;
-  const night = (n) => { const c = words.nightCopy && words.nightCopy(n); return { n, name: str(c, 'name') || NIGHTS[Math.min(n, NIGHTS.length) - 1], line: str(c, 'line') }; };
+  const night = (n) => { const c = words.nightCopy && words.nightCopy(n); return { n, faces: c && c.faces, name: str(c, 'name') || NIGHTS[Math.min(n, NIGHTS.length) - 1], line: str(c, 'line') }; };
   const home = () => (data.end && data.end.saved) || [], gone = () => ORDER.filter((w) => !home().includes(w));
   function screen(n, d = {}) {
     const prev = name; name = n; data = d || {}; shownAt = now(); sheet = null; leaving = 0; hush = 0; lesson.stop(); asking = false; root.classList.remove('asking'); ring.classList.remove('answer'); wipeCaptions(); clearTimeout(slow); root.classList.remove('leaving'); unname();
@@ -272,9 +272,10 @@ export function createUI(root, H) {
   const STOREYS = [19, 16, 13, 10, 7, 4, 1];
 
   // ---- the night, named over the shut doors ----
+  function faces(to, list) { if (!list) return; const row = el('ul', 'faces', to); for (const f of list) { const li = el('li', '', row); el('span', '', li, f.name); if (H.assets) Promise.resolve(H.assets('faces/' + f.who + '.webp')).then((im) => { im.alt = ''; li.prepend(im); }).catch(() => {}); } }
   let cardT = -1, cardFor = 0;
   function call() {
-    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.faces) { const row = el('ul', 'faces', card); for (const f of x.faces) { const li = el('li', '', row); el('span', '', li, f.name); if (H.assets) Promise.resolve(H.assets('faces/' + f.who + '.webp')).then((im) => { im.alt = ''; li.prepend(im); li.classList.add('on'); }).catch(() => {}); } }
+    const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.faces) faces(card, x.faces);
     if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 4.0 : CARD;
     cardT = 0; hush = HUSH; root.dataset.card = ''; void card.offsetWidth; card.classList.add('on'); live.textContent = `${SAY.night(n)}. ${x.name}. ${(x.rules && x.rules.length ? x.rules.join(' ') : x.line) || ''}`;
   }
@@ -332,7 +333,7 @@ export function createUI(root, H) {
       if (!this.down) setCue(...split(this.text));
     },
     up(short) { this.down = false; if (this.let) { this.let = false; this.stop(); return setCue(''); } if (this.key === 'hold') { this.warn = short; this.draw(); } },
-    tick(dt) { this.age += dt; if (this.key === 'hold' && vmNow && vmNow.phase === 'travel') { this.stop(); setCue(''); } if (this.down) { this.t += dt; if (this.key === 'hold') this.draw(); } if (PRESSING.test(this.key) && (this.age > (this.key === 'red' ? 4 : 5.5) || (vmNow && (vmNow.phase !== 'stop' || (this.key === 'red' && !vmNow.button.red))))) { this.stop(); setCue(''); } if (this.key === 'goal' && this.age > 5) { this.stop(); setCue(''); } if (this.let && vmNow && !vmNow.door.held) { this.stop(); setCue(''); } },
+    tick(dt) { this.age += dt; if (this.key === 'hold' && vmNow && vmNow.phase === 'travel') { this.stop(); setCue(''); } if (this.down) { this.t += dt; if (this.key === 'hold') this.draw(); } if (PRESSING.test(this.key) && (this.age > (this.key === 'red' ? 20 : 6.5) || (vmNow && (vmNow.phase !== 'stop' || (this.key === 'red' && !vmNow.button.red))))) { this.stop(); setCue(''); } if (this.key === 'goal' && this.age > 5) { this.stop(); setCue(''); } if (this.let && vmNow && !vmNow.door.held) { this.stop(); setCue(''); } },
   };
   const split = (t) => { const m = /^(.+?[.!?])\s+(.+)$/.exec(t); return m ? (slim ? [m[1]] : [m[1], m[2]]) : [t]; };       // where one line fits, the second half is taught when it is needed
 
@@ -360,7 +361,8 @@ export function createUI(root, H) {
     for (const c of queue) c.wait += dt; queue = queue.filter((c) => c.wait < 2.6);
     while (queue.length && cardT < 0) {
       const c = queue[0], same = caps.find((o) => o.id === c.id), last = caps[caps.length - 1];
-      if (slim && (((lesson.let || (!beside && PRESSING.test(lesson.key))) && c.wait < 1.6) || (last && last.age < 1.1 && !same))) break;                // what the thumb must do now comes first; and whoever is speaking gets a second to be read
+      if (slim && !beside && (asking || PRESSING.test(lesson.key))) break;                                   // one line fits, and this one can save you
+      if (slim && ((lesson.let && c.wait < 1.6) || (last && last.age < 1.1 && !same))) break;                // what the thumb must do now comes first; and whoever is speaking gets a second to be read
       queue.shift(); const n = c.n = el('div', 'cap ' + (c.out ? 'out' : 'in'), capBox); if (c.who) el('b', '', n, c.who); el('span', '', n, c.text); measure(c);
       const drop1 = (o) => { o.n.remove(); caps.splice(caps.indexOf(o), 1); }; if (same) drop1(same);
       let room = slim && !beside ? c.h : S.h + (beside ? 60 : 6) - taught(); while (caps.length && (caps.length > 1 || caps.reduce((a, o) => a + o.h + 2, c.h) > room)) drop1(caps[0]);      // the old line goes at once: two never fade through each other
@@ -405,9 +407,9 @@ export function createUI(root, H) {
     // a question from the intercom, or an order in the dark. keep: no yes to fill the ring with
     trick(x, n) { if (name !== 'ride' || !x) { if (!x && card.classList.contains('on')) unname(); return; } cardT = -1; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.title); if (x.line) phrases(el('p', '', card), x.line); root.dataset.card = ''; card.classList.add('on'); live.textContent = `${x.title} ${x.line}`; },
     silence: () => wipeCaptions(),
-    ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
+    ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { if (slim && !beside) wipeCaptions(); lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
     thumb(on) { if (on) { if (sheet) return; down('pad'); } else up('pad'); }, dropThumb: () => { if (fingers.has('pad')) lost('pad'); }, pad(on) { tvV.textContent = on ? SAY.on : ''; mainCue(); },
-    teach(key, text) { if (name === 'ride') lesson.set(key ?? null, text); },
+    teach(key, text) { if (name !== 'ride') return; if (slim && !beside && PRESSING.test(key)) wipeCaptions(); lesson.set(key ?? null, text); },
     fatal(message) { screen('fatal', { message }); },
     button: () => (/title|loss|evidence|ending/.test(name) ? { lit: !sheet, down: owner !== null } : null),   // the lift's own button is live on these screens too
   };

@@ -16,10 +16,12 @@ function morphed(THREE, g, a, names, scale, normals) {
 }
 const IRIS = { goh: [.050, .024, .012], rajan: [.036, .017, .009], sim: [.062, .038, .026], nurul: [.044, .020, .010], devi: [.036, .017, .009], jun: [.048, .024, .013], tan: [.046, .024, .014], yati: [.050, .026, .014], her: [.02, .02, .02] };
 const FILL = { goh: 0.95, rajan: 1.75, sim: 1.15, nurul: 1.1, devi: 1.55, jun: 1.05, tan: 1.15, yati: 1.25, her: .9 };                      // how much of a face is left in the dark: the same for the eye, not for the meter
+// the cards on an upper lip, put away where nobody sees them: Wei Jun is seventeen
+function shave(g, h) { const p = g.attributes.position.array, e = h.bones.find((b) => b[0] === 'eyeL'), I = g.index.array, on = (i) => p[i * 3 + 1] < e[3] - .025 && p[i * 3 + 2] > e[4] - .012 && Math.abs(p[i * 3]) < .040; for (let t = 0; t < I.length; t += 3) if (on(I[t]) && on(I[t + 1]) && on(I[t + 2])) I[t + 1] = I[t + 2] = I[t]; }
 let hairPic = null;
 export async function loadPerson(THREE, assets, who) {
   hairPic = hairPic || picture(THREE, assets, 'people_hair.webp', false); const n = 'people_' + who, [b, hb, map, normalMap, roughnessMap, face, faceN, faceR, hair] = await Promise.all([assets(n + '.bin'), assets(n + '_h.bin'), picture(THREE, assets, n + '.webp', true), picture(THREE, assets, n + '_n.webp'), picture(THREE, assets, n + '_r.webp'), picture(THREE, assets, n + '_h.webp', true), picture(THREE, assets, n + '_hn.webp'), picture(THREE, assets, n + '_hr.webp'), hairPic]);
-  const B = unpack(b), H = unpack(hb), a = B.get(B.head.arrays), body = skinned(THREE, geometry(THREE, a, B.head.lo, B.head.hi), a), h = H.head, fa = H.get(h.face.arrays), ha = H.get(h.hair.arrays), fg = skinned(THREE, geometry(THREE, fa, h.lo, h.hi), fa), hg = geometry(THREE, ha, h.lo, h.hi);
+  const B = unpack(b), H = unpack(hb), a = B.get(B.head.arrays), body = skinned(THREE, geometry(THREE, a, B.head.lo, B.head.hi), a), h = H.head, fa = H.get(h.face.arrays), ha = H.get(h.hair.arrays), fg = skinned(THREE, geometry(THREE, fa, h.lo, h.hi), fa), hg = geometry(THREE, ha, h.lo, h.hi); if (who === 'jun') shave(hg, h);
   fg.setAttribute('eye', new THREE.BufferAttribute(fa.eye, 4)); hg.setAttribute('color', new THREE.BufferAttribute(ha.color, 4, true)); morphed(THREE, fg, fa, h.morphs, h.morphScale, true); morphed(THREE, hg, ha, h.morphs, h.morphScale, false); hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.5, 0), 0.6);
   return { who, body, face: fg, hair: hg, headBone: h.head, bones: h.bones, morphs: h.morphs, iris: IRIS[who], fill: FILL[who], eyeR: h.eyeR, tex: { map, normalMap, roughnessMap, face, faceN, faceR, hair } };
 }

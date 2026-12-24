@@ -34,7 +34,7 @@ export const TUNING = {
   // The Pontianak. `strides` dips from the far end to the sill, one every `every` s, the first dark at `first`. spare: seconds after a racing neighbour is in during which letting go still keeps her out. tooLate: how long after her a slow one would arrive
   pontianak: { from: 9.2, first: 2.0, every: [1.7, 1.55], soonest: 1.2, strides: [6, 5], spare: [1.9, 1.25], tooLate: 1.5, near: 2 },
   // The tall one. Seconds of thumb from standing to face to face; eases back at a third of that. It shows in the doorway from `near`, and `spare` is what a late, brief hold leaves
-  tall: { full: [3.6, 2.4], back: 1 / 3, near: 0.33, sill: 0.7, d: 2.3, spare: 1.2 },
+  tall: { full: [3.6, 2.4], back: 1.5, near: 0.33, sill: 0.7, d: 2.3, spare: 1.2 },
   glimpse: { d: 10.5, dip: 4.6 },
   alone: { omenAfter: 2, takenAfter: 3, rise: 2.6, fade: 1.6, rest: 0.72, taken: 2.1 },   // stops (0 is the first); seconds into the leg when she is there
   scare: {                   // dur: seconds. at: seconds after the doors meet. rest: how long the lift waits before it goes
@@ -47,7 +47,7 @@ export const TUNING = {
   },
   unease: { night: [0.04, 0.16, 0.28, 0.4, 0.52, 0.6], down: 0.36, deck: 0.35 },
   gesture: { raise: 1.5, signal: 2.6, make_room: 1.1, look_back: 1.8, grip: 4, hold_door: 99 },
-  time: { intro: 2.0, introLater: 1.2, introRule: 4.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.6], travelTalk: [5.0, 4.5], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
+  time: { intro: 2.0, introLater: 1.2, introRule: 4.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.1], travelTalk: [5.0, 4.2], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
   world: { leg: 77, start: 43 },                       // seconds the tired old lift takes for three storeys; 12.43 am
   // One clock for every way it can end. copy: a frozen, silent beat, two things moving as one, both turn, both wrong, dark, close. ghosts: the face is there at `face`, then the light comes back and everybody is looking at you
   loss: { shutAt: 0.7, tallShut: 2.6, climbAt: 1.3, blockTop: 19, topBy: 2.8, beyond: 0.5, lookAt: 2.2, wrongOut: 2.1, wrongIn: 2.45, wrongBy: 3.05, darkAt: 3.05, face: 0.15, lightAgain: 3.2, skip: 3.5, skipCopy: 5.6, done: 6.2 },
@@ -333,6 +333,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (vm.phase === 'stop' || vm.phase === 'travel') {
       const want = vm.hush && vm.hush.on ? (vm.button.down !== vm.hush.under ? 0.8 : 1) : spec.cabin && lit ? 1 : 0; vm.cabinDark = toward(vm.cabinDark, want, H / (want > vm.cabinDark ? L.cabinOff : L.cabinOn));
     }
+    vm.worn = s.lies || 0;                                         // every lie costs a tube, until morning
     if (vm.phase !== 'stop') vm.dip = Math.max(0, vm.dip - H * 1.6);
     const want = !s.omen ? 0 : legs && legs.taken ? 1 : A.rest; vm.omen = toward(vm.omen, want, H / (want > vm.omen ? (legs && legs.taken ? 1.2 : A.rise) : A.fade));
     const base = U.night[Math.min(night, U.night.length) - 1] + U.down * clamp((s.stop + vm.travel) / 6); vm.unease = vm.phase === 'level1' ? toward(vm.unease, base * U.deck, H * 0.2) : clamp(base);
@@ -377,7 +378,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       if (at(B.ring)) { vm.call = { key: x.key, about: x.about, n: x.n, state: 'ring', k: 0, left: 1 }; emit('call', { state: 'ring', key: x.key }); for (const p of vm.people) p.look = 'door'; }
       if (at(B.ask)) { x.fresh = !down; vm.call.state = 'ask'; emit('call', { state: 'ask', key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = 'you'; }      // they all want to know what you will say
       if (vm.call && vm.call.state === 'ask') {
-        if (!down) x.fresh = true; x.held = down && x.fresh ? x.held + H : 0; vm.button.lit = true;                 // a thumb left on from before is not an answer
+        if (!down || t > B.ask + 0.8) x.fresh = true; x.held = down && x.fresh ? x.held + H : 0; vm.button.lit = true;                 // a thumb left on from before is not an answer, unless it stays after you have had time to read
         const end = B.ask + B.window * slowly; vm.call.k = clamp(x.held / B.yes); vm.call.left = clamp((end - t) / (B.window * slowly));
         if (x.held >= B.yes || (t >= end && !x.held)) {
           const yes = x.held >= B.yes, right = x.truth === null || yes === x.truth; vm.call.state = yes ? 'yes' : 'no'; vm.button.lit = false; x.end = t + B.reply; x.wrong = !right; if (x.key === 'count' && yes && right) { x.more = x.end - 0.1; x.end += B.more; }
@@ -385,7 +386,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
         }
       }
       if (x.more && at(x.more)) { emit('call', { state: 'more', key: x.key, n: x.n, night }); for (const p of vm.people) p.look = 'door'; }
-      if (x.end && x.wrong && t >= x.end - 0.9 && !x.hit) { x.hit = true; s.lied = true; x.end = t + T.scare.slam.inside + 0.4; frighten(s.scare.slams > 1 ? 'extra' : 'slam', x.about || s.aboard[s.aboard.length - 1], undefined, 'inside'); }      // you lied about somebody. Here is somebody
+      if (x.end && x.wrong && t >= x.end - 0.9 && !x.hit) { x.hit = true; s.lied = true; x.end = t + T.scare.slam.inside + 0.4; s.lies = (s.lies || 0) + 1; frighten(s.scare.slams || night === 1 ? 'extra' : 'slam', x.about || s.aboard[s.aboard.length - 1], undefined, 'inside'); }      // you lied about somebody. Here is somebody
       if (x.end && t >= x.end) { x.done = true; vm.call = null; L_after(); }
       return false;
     }
@@ -425,7 +426,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   // ---- the ways it ends -----------------------------------------------------------------------------------------------------------
   function lose(cause, p = null, face = null) {
     vm.call = vm.hush = vm.sign = null; vm.button.lit = false;
-    red(false); vm.loss = { cause, who: face || (p ? p.who : cause === 'tall' ? 'tall' : 'pontianak'), idIn: p && !p.rule ? p.who : null, ...(p && p.rule ? { rule: p.rule, ...(p.as ? { as: p.as } : {}) } : {}), idOut: p ? p.id : cause === 'tall' ? 'tall' : 'pontianak', t: 0, quiet: s.tries % 2 === 1 }; vm.door.held = false; coming = []; vm.scare = null; haunt = null;
+    red(false); vm.loss = { cause, who: face || (p ? p.who : cause === 'tall' ? 'tall' : 'pontianak'), idIn: p && !p.rule ? p.who : null, ...(p && p.rule ? { rule: p.rule, ...(p.as ? { as: p.as } : {}) } : {}), idOut: p ? p.id : cause === 'tall' ? 'tall' : 'pontianak', t: 0, quiet: s.tries % 2 === 1 || (cause === 'copy' && s.scare.slams > 0) }; s.scare.slams++; vm.door.held = false; coming = []; vm.scare = null; haunt = null;
     const proof = best[p ? p.id : cause], seen = proof ? proof.vm : clone(vm); seen.loss = null;
     api.evidence = cause === 'between' ? null : { cause, vm: seen, focus: p ? [p.id, p.rule ? null : p.who] : cause === 'alone' ? [proof ? proof.id : null, null] : [vm.loss.idOut, null] };
     for (const q of vm.people) { if (outside(q)) q.v = 0; q.gesture = null; q.look = null; }

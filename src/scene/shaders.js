@@ -15,7 +15,7 @@ float cap(vec3 ro, vec3 rd, vec3 a, vec3 b, float r, float k){
   float d = length(a + ba * th.y - ro - rd * th.x) - r, s = clamp(k * d / th.x + .5, 0.0, 1.0); return s * s * (3.0 - 2.0 * s); }
 float shade(vec3 p, vec3 L, float k, float side){                          // soft shadows of people, worked out, not sampled
   float s = 1.0; vec3 d = normalize(L - p);
-  for (int i = 0; i < 10; i++) { if (i >= uCount) break; if (uBody[i].z != side) continue; vec3 f = uPeople[i].xyz; float r = uBody[i].x; s *= mix(1.0, cap(p, d, f + vec3(0., r, 0.), f + vec3(0., uPeople[i].w - r, 0.), r, k), uBody[i].y); }
+  for (int i = 0; i < 10; i++) { if (i >= uCount) break; if (uBody[i].z != side) continue; vec3 f = uPeople[i].xyz; float r = uBody[i].x; s *= mix(1.0, .36 + .64 * cap(p, d, f + vec3(0., r + .10, 0.), f + vec3(0., uPeople[i].w - r, 0.), r * .82, k), uBody[i].y); }
   return s; }
 float contact(vec3 p){ float s = 1.0; for (int i = 0; i < 10; i++) { if (i >= uCount) break; vec3 q = p - uPeople[i].xyz; float h = max(q.y, 0.0); s *= 1.0 - .34 * uBody[i].y * exp(-dot(q.xz, q.xz) / (uBody[i].x * uBody[i].x * 1.5)) * exp(-h * 9.0); } return s; }
 float aperture(vec3 p, vec3 L, float half_, float open){ float x = p.x + (L.x - p.x) * ((0.0 - p.z) / (L.z - p.z)), s = .03 + .10 * clamp(abs(p.z) / 3.0, 0., 1.); float m = smoothstep(half_ * open + s, half_ * open - s, abs(x)); return mix(m * smoothstep(0., .06, open), 1.0, smoothstep(.93, 1.0, open)); }
