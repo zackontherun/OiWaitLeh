@@ -12,3 +12,7 @@
 | 3D library | three.js | MIT (`LICENSE-three.txt`) |
 
 No accounts, no tracking, no network calls after loading. Progress stays on the phone.
+
+## Voices and true faces (2.0.0)
+- The intercom and the whispers were made with espeak-ng (GPL-3.0 tool, a synthesiser; no recorded or cloned voice) and processed by `tools-audio/voices.py`. The tool itself is not shipped.
+- The four true faces were repainted by `tools-faces/faces.py` from this project's own renders.
