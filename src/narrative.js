@@ -47,7 +47,7 @@ export function lineFor(e, memory = {}) {
 const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
 export const wornCopy = 'You lied. One of the lights goes out, and stays out.';
-export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
+export const teachCopy = { goal: 'Bring four neighbours down to Level 1.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
 const UNIT = ['Unit 19-12! Wait ah!', 'Nineteen twelve, right? Wait for me.', 'You stay at 19-12. Hold the lift.'];
 const RULE = {
   list: () => 'Only these four tonight. Nobody else, even if you know them.', thirteen: () => 'Nobody gets in at the 13th storey. Not even them.',

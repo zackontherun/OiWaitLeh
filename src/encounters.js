@@ -231,7 +231,7 @@ function plan(s, T) {
 // ---- what you see after you have said no ----------------------------------------------------------------------------------
 // Most of the time, something quiet, or nothing. Every night has its own few, so that last night's trick is not tonight's. Only `glass` is loud, only some
 // nights have it, and it stays outside: you were right to shut the door. What runs at you comes for a wrong answer, a very late thumb, or the end.
-const SHOW = { 1: ['extra', 'fingers', 'glass'], 2: ['ajar', 'fingers', 'glass'], 3: ['roof', 'stare', 'fingers'], 4: ['faces', 'ajar', 'glass'], 5: ['extra', 'roof', 'stare'] };
+const SHOW = { 1: ['extra', 'fingers', 'glass'], 2: ['ajar', 'fingers', 'follow'], 3: ['roof', 'stare', 'glass'], 4: ['faces', 'ajar', 'stare'], 5: ['extra', 'roof', 'stare'] };
 const LATER = [['faces', 'follow', 'fingers'], ['glass', 'roof', 'ajar'], ['extra', 'stare', 'faces'], ['glass', 'follow', 'roof']];
 export const showFor = (ride) => SHOW[ride] || LATER[(ride - 6) % LATER.length];
 const LOUD = { glass: 1 };

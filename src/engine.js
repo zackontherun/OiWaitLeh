@@ -12,7 +12,7 @@ import { between, BETWEEN } from './between.js';
 
 export const TUNING = {
   step: 1 / 120,
-  redGrace: 0.9,             // a thumb already down when the doors open on a red button
+  redGrace: 1.6,             // a thumb already down when the doors open on a red button
   tap: 0.15,                 // a touch shorter than this never happened
   relaxed: 1.5,              // relaxed timing stretches grace, closing travel, every gap and both ghosts
   door: {
@@ -232,7 +232,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     let stopAt = null;
     if (narrow) stopAt = PLAN.standBlocked;
     else if (closing && b.hes <= 0) { if (b.sure === undefined) b.sure = canMake(b); if (!b.sure) stopAt = PLAN.standBlocked; }
-    if (closing && c.copy && b.d < 0.425) { stopAt = PLAN.standBlocked; if (b.v > 0) b.v = -1.8 * T.walk.back; if (!lunged) { lunged = true; haunt = s.scare.slams ? 'ajar' : 'slam'; emit('lunge', { id: p.id, who: p.who }); } }      // you have let go. That is a no, and a no is always enough: it runs, and it meets the doors
+    if (closing && c.copy && b.d < 0.425) { stopAt = PLAN.standBlocked; if (b.v > 0) b.v = -1.8 * T.walk.back; if (!lunged) { lunged = true; haunt = s.scare.slams || night % 3 !== 2 ? 'ajar' : 'slam'; emit('lunge', { id: p.id, who: p.who }); } }      // you have let go. That is a no, and a no is always enough: it runs, and it meets the doors
     b.rush = toward(b.rush, closing && b.sure ? 1 : 0, H / T.walk.hurryIn);
     if (stopAt !== null) for (const q of vm.people) if (q !== p && q.phase === 'blocked' && q.d < b.d) stopAt = Math.max(stopAt, q.d + T.walk.queue);
     else if (q !== p && outside(q) && q.d < b.d && narrow && q.d < 1) stopAt = PLAN.standBlocked + T.walk.queue;
@@ -376,10 +376,10 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const B = BETWEEN, slowly = relaxed ? T.relaxed : 1, t = (x.t += H), at = (y) => t - H < y && t >= y, down = vm.button.down; if (x.done) return false;
     if (x.kind === 'call') {
       if (at(B.ring)) { vm.call = { key: x.key, about: x.about, n: x.n, state: 'ring', k: 0, left: 1 }; emit('call', { state: 'ring', key: x.key }); for (const p of vm.people) p.look = 'door'; }
-      if (at(B.ask)) { x.fresh = !down; vm.call.state = 'ask'; emit('call', { state: 'ask', key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = 'you'; }      // they all want to know what you will say
+      if (at(B.ask)) { x.fresh = !down; x.from = B.ask; vm.call.stale = down; vm.call.state = 'ask'; emit('call', { state: 'ask', key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = 'you'; }      // they all want to know what you will say
       if (vm.call && vm.call.state === 'ask') {
-        if (!down || t > B.ask + 0.8) x.fresh = true; x.held = down && x.fresh ? x.held + H : 0; vm.button.lit = true;                 // a thumb left on from before is not an answer, unless it stays after you have had time to read
-        const end = B.ask + B.window * slowly; vm.call.k = clamp(x.held / B.yes); vm.call.left = clamp((end - t) / (B.window * slowly));
+        if (!down || t > B.ask + B.lift) x.fresh = true; if (!x.fresh) x.from = t; vm.call.stale = !x.fresh; x.held = down && x.fresh ? x.held + H : 0; vm.button.lit = true;                 // a thumb left on from before is not an answer. The question waits for it to lift, up to a point
+        const end = x.from + B.window * slowly; vm.call.k = clamp(x.held / B.yes); vm.call.left = clamp((end - t) / (B.window * slowly));
         if (x.held >= B.yes || (t >= end && !x.held)) {
           const yes = x.held >= B.yes, right = x.truth === null || yes === x.truth; vm.call.state = yes ? 'yes' : 'no'; vm.button.lit = false; x.end = t + B.reply; x.wrong = !right; if (x.key === 'count' && yes && right) { x.more = x.end - 0.1; x.end += B.more; }
           if (x.key === 'confess') s.told = yes; emit('call', { state: 'answer', yes, right, key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = right ? null : 'you';

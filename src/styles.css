@@ -183,3 +183,6 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 .rows .posted { padding: 0 0 12px; border-bottom: 1px solid rgba(241, 237, 225, .3); } .rows .posted p { position: static; margin: 0 0 4px; font-size: 16px; line-height: 1.35; } .card .rule + .rule { margin-top: 8px; }
 .posted .faces { gap: 8px; margin: 0 0 6px; } .posted .faces li { flex-basis: 52px; } .posted .faces img { max-width: 46px; border-bottom-width: 4px; }
 @media (max-height: 700px) { .rows button { min-height: 50px; font-size: 18px; } .posted .faces img { max-width: 38px; } .posted p { font-size: 15px; line-height: 1.25; } }
+:is([data-screen=settings], [data-screen=nights], [data-screen=share]) .card { visibility: hidden; }
+.beside .notice h2 { display: block; font-size: 17px; margin: 0 0 2px; } .beside .settings .rows { top: 30px; } .beside .settings .rows button { min-height: 46px; } .beside .settings .posted p { font-size: 14px; }
+@media (max-height: 700px) { #ui:not(.beside)[data-screen=settings] .head { visibility: hidden; } }

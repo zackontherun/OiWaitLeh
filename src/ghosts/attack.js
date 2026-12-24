@@ -18,7 +18,7 @@ export function createAttack({ THREE, people }) {
     if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true }); if (!p) return false;
     if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
     p.p.wrong = o.wrong; p.p.shape = o.shape ?? 1; p.p.mouth = o.mouth; p.p.slack = o.reach ? 0 : 1; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
-    p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; halo(p, o.halo); p.uniforms.uPane.value = o.pane || 0; return true;
+    p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; if (p.kit.bare) { if (!p.lip) p.group.traverse((m) => { if (m.isMesh && m.geometry === p.kit.hair) p.lip = m; }); if (p.lip) p.lip.geometry = o.wrong > .5 ? p.kit.bare : p.kit.hair; } halo(p, o.halo); p.uniforms.uPane.value = o.pane || 0; return true;
   }
   // t: seconds from the start of the run. It covers the lift in an eighth of a second and stops so that you have to look at it. Then the light finds the other eye.
   // No grin and nothing below the jaw: one side of a face, a mouth that has come open too far, and the dark it is standing in
@@ -49,7 +49,7 @@ export function createAttack({ THREE, people }) {
     // The doors part by themselves where there is no floor. A hand's width of black, and after a while you see that it is not all black
     if (s && s.kind === 'ajar') {
       const name = HER.has(s.who) ? 'her' : s.who, open = ease(clamp((s.t - .3) / 1.3)) * (1 - ease(clamp((s.t - s.dur + 1) / .85))), a = ease(clamp((s.t - 2.2) / 1.5)) * open; out.gap = .20 * open; out.lights = lerp(1, .12, open);
-      out.on = put(name, .02, 1.42 , lerp(-.5, -.03, a), { wrong: 1, shape: .45, mouth: -.3, dim: .3, tilt: .07 * a }); out.lamp = { x: .03, y: 1.2, z: .8, k: .8 * a, warm: 0 }; if (!still) out.zoom = 1 + .12 * open; return out;
+      out.on = put(name, .02, 1.42 , lerp(-.5, -.03, a), { wrong: 1, shape: .45, mouth: -.3, dim: .3, tilt: .07 * a, pane: -Math.max(.001, .56 * out.gap) }); out.lamp = { x: .03, y: 1.2, z: .8, k: .8 * a, warm: 0 }; if (!still) out.zoom = 1 + .12 * open; return out;
     }
     // It comes back. The doors are shut, the lift has not moved, and for a while the glass is only glass
     if (s && s.kind === 'glass') {

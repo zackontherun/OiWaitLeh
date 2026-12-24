@@ -17,7 +17,7 @@ const SAY = {                                                  // used only wher
   loss: 'They were already inside.', evidence: 'Look again.',
   night: (n) => `Night ${n}`, nights: 'Nights', newest: 'Not yet.', next: (n) => `Night ${n.n}: ${n.name}`, fix: (who) => (who.length === 1 ? `Go back for ${NAMES[who[0]]}` : 'Go back for them'), same: 'Same night again', up: 'Go back up',
   share: 'Tell someone', copied: 'Copied', byHand: 'Copy this and send it.', home: 'Home tonight',
-  settings: 'Settings', paused: 'Paused', pause: 'Pause', done: 'Done', resume: 'Keep going', leave: 'Back to the title', later: 'The doors wait longer, from your next ride.',
+  settings: 'Settings', paused: 'Paused', lift: 'Lift your thumb first.', pause: 'Pause', done: 'Done', resume: 'Keep going', leave: 'Back to the title', later: 'The doors wait longer, from your next ride.',
   upright: 'Turn your phone upright.', outside: 'Outside', on: 'On', off: 'Off',
 };
 const TOGGLES = [['mute', 'Sound', '', true], ['captions', 'Captions', ''], ['soft', 'Softer scares', 'No sudden faces or loud sounds.'], ['relaxed', 'Relaxed timing', 'The doors wait longer.'], ['reduced', 'Reduced motion', '']];
@@ -379,7 +379,7 @@ export function createUI(root, H) {
   }
 
   // ---- every frame ----
-  let wait = 0, asking = false;
+  let wait = 0, asking = false, askText = '', askHow = '', askStale = false;
   function tick(dt, vm) {
     vmNow = vm || vmNow;
     if (leaving && (leaving -= dt) <= 0) { leaving = 0; const f = next; next = null; f(); }
@@ -390,7 +390,7 @@ export function createUI(root, H) {
       const p = clamp(held() / HOLD_TO_BEGIN, 0, 1), t = name === 'title'; ring.style.setProperty('--p', p); if (t) part(ease(p) * 0.16, false);
       if (p >= 1 && !ready) { ready = true; buzz(10); t ? setCue(...around(SAY.ready)) : setCue(SAY.ready); } else if (t && !ready && held() > 0.12) setCue(...around(SAY.again));
     } else if (name === 'ride') {
-      if (asking && vmNow && vmNow.call) ring.style.setProperty('--p', vmNow.call.k || 0); lesson.tick(dt); if (!rest.hidden && vmNow && vmNow.loss) rest.hidden = true;
+      if (asking && vmNow && vmNow.call) { ring.style.setProperty('--p', vmNow.call.k || 0); if (askHow && !!vmNow.call.stale !== askStale) { askStale = !askStale; setCue(askText, askStale ? SAY.lift : askHow); } } lesson.tick(dt); if (!rest.hidden && vmNow && vmNow.loss) rest.hidden = true;
       wait = vmNow && vmNow.end && vmNow.canSkip ? wait + dt : 0; if (wait > 1.2) setCue(SAY.goon, '', 'faint');
     }
     captions(dt);
@@ -407,7 +407,7 @@ export function createUI(root, H) {
     // a question from the intercom, or an order in the dark. keep: no yes to fill the ring with
     trick(x, n) { if (name !== 'ride' || !x) { if (!x && card.classList.contains('on')) unname(); return; } cardT = -1; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.title); if (x.line) phrases(el('p', '', card), x.line); root.dataset.card = ''; card.classList.add('on'); live.textContent = `${x.title} ${x.line}`; },
     silence: () => wipeCaptions(),
-    ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { if (slim && !beside) wipeCaptions(); lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
+    ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; askText = text || ''; askHow = keep ? '' : how || ''; askStale = false; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { if (slim && !beside) wipeCaptions(); lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
     thumb(on) { if (on) { if (sheet) return; down('pad'); } else up('pad'); }, dropThumb: () => { if (fingers.has('pad')) lost('pad'); }, pad(on) { tvV.textContent = on ? SAY.on : ''; mainCue(); },
     teach(key, text) { if (name !== 'ride') return; if (slim && !beside && PRESSING.test(key)) wipeCaptions(); lesson.set(key ?? null, text); },
     fatal(message) { screen('fatal', { message }); },

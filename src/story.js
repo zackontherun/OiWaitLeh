@@ -15,7 +15,7 @@ const ASK = {
   who: (e) => `Is ${NAMES[person(e.about)]} in there with you?`,
   count: (e) => `I see ${FEW[e.n]} of them with you. Correct?`,
   year: () => 'You took this lift that night also. Yes?',
-  heard: () => 'They called you to wait. You heard them?',
+  heard: () => 'That night, they called you to wait. You heard them?',
   where: () => 'You know which lift I am calling from?',
   confess: () => 'Last time I ask. You saw them running?',
   name: () => 'Eh. It’s me. Turn around.',
@@ -26,7 +26,7 @@ const TOLD = {
   count: { right: ['Good. Keep counting.'], wrong: ['Count again. It is counting you.', 'Wrong. One of them is not breathing.'] },
   name: { right: ['Good. Never turn around.'], wrong: ['You should not have looked.'] },
   year: { yes: 'And they took the other one.', no: 'The camera says yes.' },
-  heard: { yes: 'Then why did you press close?', no: 'The camera has sound, you know.' },
+  heard: { yes: 'Then why did you press close that night?', no: 'The camera has sound, you know.' },
   where: { yes: 'Then you know nobody is repairing it.', no: 'Lift B. It is very dark down here.' },
   confess: { yes: 'Thank you. They only wanted you to say.', no: 'Okay. We try again tomorrow.' },
 };

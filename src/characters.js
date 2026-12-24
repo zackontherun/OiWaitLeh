@@ -15,7 +15,7 @@ export function createPeople({ THREE, assets, parent }) {
     const mine = ++turn, all = [...Object.values(next), 'her', ...(guest ? [guest] : [])]; if (!all.every((w) => w in kits)) { busy++; try { await Promise.all(all.map(get)); } finally { busy--; } } if (mine !== turn) return;
     for (const map of [cast, posed]) for (const [id, o] of map) if (o.kit !== kits[next[o.who] || o.who]) { forget(o); map.delete(id); }
     seats = { ...next }; const need = new Set(all);
-    for (const w in kits) if (kits[w] && !need.has(w)) { const k = kits[w]; delete kits[w]; for (const [n, t] of Object.entries(k.tex)) if (n !== 'hair') t.dispose(); for (const g of [k.body, k.face, k.hair]) g.dispose(); }
+    for (const w in kits) if (kits[w] && !need.has(w)) { const k = kits[w]; delete kits[w]; for (const [n, t] of Object.entries(k.tex)) if (n !== 'hair') t.dispose(); for (const g of [k.body, k.face, k.hair, k.bare]) if (g) g.dispose(); }
   }
   const ready = Promise.allSettled([loadThings(THREE, assets).then((t) => { things = t; }), ...RESIDENTS.map(get)]).then(() => api);
   const make = (id, who, map = cast, as = who) => { let o = map.get(id); if (o && o.kit !== kitOf(as)) { forget(o); map.delete(id); o = null; } if (!o) { if (!things || !kitOf(as)) return null; o = makePerson(THREE, kitOf(as), things, seatOf(who), id); o.kit = kitOf(as); o.who = who; group.add(o.group, o.thing.root); map.set(id, o); } return o; };
