@@ -276,7 +276,7 @@ export function createUI(root, H) {
   let cardT = -1, cardFor = 0;
   function call() {
     const n = data.ride || 1, x = { ...night(n), ...(data.night || {}) }; card.textContent = ''; el('small', '', card, SAY.night(n)); el('b', '', card, x.name); if (x.faces) faces(card, x.faces);
-    if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 4.0 : CARD;
+    if (x.rules && x.rules.length) for (const r of x.rules) phrases(el('p', 'rule', card), r); else if (x.line) phrases(el('p', '', card), x.line); cardFor = x.rules && x.rules.length ? 5.5 : CARD;
     cardT = 0; hush = HUSH; root.dataset.card = ''; void card.offsetWidth; card.classList.add('on'); live.textContent = `${SAY.night(n)}. ${x.name}. ${(x.rules && x.rules.length ? x.rules.join(' ') : x.line) || ''}`;
   }
   function unname() { cardT = -1; card.classList.remove('on'); delete root.dataset.card; }

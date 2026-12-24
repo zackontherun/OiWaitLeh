@@ -47,7 +47,7 @@ export const TUNING = {
   },
   unease: { night: [0.04, 0.16, 0.28, 0.4, 0.52, 0.6], down: 0.36, deck: 0.35 },
   gesture: { raise: 1.5, signal: 2.6, make_room: 1.1, make_way: 5, look_back: 1.8, grip: 4, hold_door: 99 },
-  time: { intro: 2.0, introLater: 1.2, introRule: 4.2, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.1], travelTalk: [5.0, 4.2], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
+  time: { intro: 2.0, introLater: 1.2, introRule: 5.8, retry: 0.7, retryDark: 1.5, level: 0.3, rest: 0.35, travel: [4.1, 3.1], travelTalk: [5.0, 4.2], travelLast: 5.4, speech: 2.6, first: 1.3, line: 1.5 },
   world: { leg: 77, start: 43 },                       // seconds the tired old lift takes for three storeys; 12.43 am
   // One clock for every way it can end. copy: a frozen, silent beat, two things moving as one, both turn, both wrong, dark, close. ghosts: the face is there at `face`, then the light comes back and everybody is looking at you
   loss: { shutAt: 0.7, tallShut: 2.6, climbAt: 1.3, blockTop: 19, topBy: 2.8, beyond: 0.5, lookAt: 2.2, wrongOut: 2.1, wrongIn: 2.45, wrongBy: 3.05, darkAt: 3.05, face: 0.15, lightAgain: 3.2, skip: 3.5, skipCopy: 5.6, done: 6.2 },

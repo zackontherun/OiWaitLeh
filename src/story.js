@@ -54,7 +54,7 @@ export const overCopy = 'Don’t talk about it.';
 
 // What you find on the way to your own door.
 export const FOUND = [
-  'On the notice board: “Lift B fell on 31 December. Our condolences.” Four photographs. You have just said good night to them.',
+  'On the notice board: “Lift B fell on 31 December. Our condolences.” Four photographs. You have just said good night to them.',
   'Somebody has slid a newspaper under your door. “Four die in HDB lift. Fifth resident took the other lift.”',
   'There is a letter with your name on it. They have watched the camera in Lift A. They want to know who that is, in the yellow raincoat.',
   'Your phone says 12.43. It said 12.43 when you left the house. It has been saying it for a year.',
