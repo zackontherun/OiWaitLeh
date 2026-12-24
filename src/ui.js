@@ -17,7 +17,7 @@ const SAY = {                                                  // used only wher
   loss: 'They were already inside.', evidence: 'Look again.',
   night: (n) => `Night ${n}`, nights: 'Nights', newest: 'Not yet.', next: (n) => `Night ${n.n}: ${n.name}`, fix: (who) => (who.length === 1 ? `Go back for ${NAMES[who[0]]}` : 'Go back for them'), same: 'Same night again', up: 'Go back up',
   share: 'Tell someone', copied: 'Copied', byHand: 'Copy this and send it.', home: 'Home tonight',
-  settings: 'Settings', paused: 'Paused', lift: 'Lift your thumb first.', pause: 'Pause', done: 'Done', resume: 'Keep going', leave: 'Back to the title', later: 'The doors wait longer, from your next ride.',
+  settings: 'Settings', paused: 'Paused', lift: 'Lift your thumb first.', pause: 'Pause', done: 'Done', resume: 'Keep going', leave: 'Back to the title', sure: 'Leave this ride? Tap again', later: 'The doors wait longer, from your next ride.',
   upright: 'Turn your phone upright.', outside: 'Outside', on: 'On', off: 'Off',
 };
 const TOGGLES = [['mute', 'Sound', '', true], ['captions', 'Captions', ''], ['soft', 'Softer scares', 'No sudden faces or loud sounds.'], ['relaxed', 'Relaxed timing', 'The doors wait longer.'], ['reduced', 'Reduced motion', '']];
@@ -218,9 +218,9 @@ export function createUI(root, H) {
   }
   gear.addEventListener('click', () => open('settings')); rest.addEventListener('click', () => open('settings')); nightsBtn.addEventListener('click', () => open('nights'));
   for (const b of [seDone, niDone, shDone]) b.addEventListener('click', () => close());
-  leave.addEventListener('click', () => { sheet = null; cut(900); if (H.onTitle) { H.onTitle(); sync(); } else location.reload(); });
+  leave.addEventListener('click', () => { if (name === 'ride' && leave.textContent !== SAY.sure) { leave.textContent = live.textContent = SAY.sure; return; } sheet = null; cut(900); if (H.onTitle) { H.onTitle(); sync(); } else location.reload(); });
   function open(s, focus = true) {
-    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leaveLi.hidden = name === 'title'; tvLi.hidden = !H.canTV || name !== 'title'; ruleLi.textContent = ''; const posted = (name === 'ride' && ((data.night || {}).rules || night(data.ride || 1).rules)) || []; ruleLi.hidden = !posted.length; if (posted.length) faces(ruleLi, (data.night || {}).faces || night(data.ride || 1).faces); for (const r of posted) el('p', '', ruleLi, r); seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
+    sheet = s; drop(); if (s === 'settings') { rows.forEach((r) => r.show()); leave.textContent = SAY.leave; leaveLi.hidden = name === 'title'; tvLi.hidden = !H.canTV || name !== 'title'; ruleLi.textContent = ''; const posted = (name === 'ride' && ((data.night || {}).rules || night(data.ride || 1).rules)) || []; ruleLi.hidden = !posted.length; if (posted.length) faces(ruleLi, (data.night || {}).faces || night(data.ride || 1).faces); for (const r of posted) el('p', '', ruleLi, r); seHead.hidden = name !== 'ride'; seDone.textContent = name === 'ride' ? SAY.resume : SAY.done; } if (s === 'nights') nights();
     show(); sync(); if (focus && s !== 'share') page[s].querySelector('button').focus({ preventScroll: true });
   }
   function close() { sheet = null; shownAt = now(); show(); sync(); hold.focus({ preventScroll: true }); }       // so that Space is the lift's button again, and not this one
@@ -307,7 +307,8 @@ export function createUI(root, H) {
       if (who.line) phrases(el('small', '', li), who.line);
     });
     ul.classList.toggle('told', !!c.people);
-    const p = el('p', 'line', enIn); phrases(el('span', '', p), str(c, 'line', 'closing', 'text') || (left.length ? 'Someone is still upstairs.' : 'Everybody is home.')); if (str(c, 'next')) phrases(el('span', 'then', p), str(c, 'next'));
+    const p = el('p', 'line', enIn); enIn.insertBefore(p, ul);                    // the news first, by itself. Then the names
+    phrases(el('span', '', p), str(c, 'line', 'closing', 'text') || (left.length ? 'Someone is still upstairs.' : 'Everybody is home.')); if (str(c, 'next')) phrases(el('span', 'then', p), str(c, 'next'));
     setCue(''); const on = saved.length > 0 && !!data.nextNight, n = data.nextNight && data.nextNight.name ? { n: (data.night || 1) + 1, ...data.nextNight } : night((data.night || 1) + 1);
     setMain(on ? SAY.next(n) : str(c, 'again') || SAY.up); backWords = !on ? '' : left.length ? SAY.fix(left) : SAY.same;
     dark();
@@ -410,6 +411,7 @@ export function createUI(root, H) {
     ask(text, how, keep) { if (name !== 'ride') return; asking = !!text; askText = text || ''; askHow = keep ? '' : how || ''; askStale = false; root.classList.toggle('asking', asking); ring.classList.toggle('answer', asking && !keep); ring.style.setProperty('--p', 0); if (text) { if (slim && !beside) wipeCaptions(); lesson.stop(); live.textContent = `${text} ${how || ''}`; } setCue(text || '', how || ''); },
     thumb(on) { if (on) { if (sheet) return; down('pad'); } else up('pad'); }, dropThumb: () => { if (fingers.has('pad')) lost('pad'); }, pad(on) { tvV.textContent = on ? SAY.on : ''; mainCue(); },
     teach(key, text) { if (name !== 'ride') return; if (slim && !beside && PRESSING.test(key)) wipeCaptions(); lesson.set(key ?? null, text); },
+    rest() { if (name === 'ride' && !rest.hidden && !sheet) open('settings', false); }, resting: () => stopped,      // a call came in: the lift waits until you say so
     fatal(message) { screen('fatal', { message }); },
     button: () => (/title|loss|evidence|ending/.test(name) ? { lit: !sheet, down: owner !== null } : null),   // the lift's own button is live on these screens too
   };

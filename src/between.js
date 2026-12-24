@@ -20,7 +20,7 @@ export const BETWEEN = {
   ring: 0.5, ask: 1.2, lift: 6, window: 4.2, yes: 0.85, reply: 2.5,                 // seconds from the lift moving; how long there is to answer; how long a yes is held
   more: 2.0,                                                                // somebody else has been counting too
   false: { at: 0.8, still: 4.0, stare: 4.7, done: 7.4 },
-  hush: { at: 1.0, cue: 1.5, grace: 3.4, step: 0.75, steps: 4, held: 4.6, calls: [1.0, 2.6, 4.0], after: 1.1, cap: 0.5 },      // held: seconds of light it takes. step: how long it needs for each pace in the dark
+  hush: { at: 1.0, cue: 1.5, grace: 3.4, step: 0.75, steps: 4, held: 4.6, calls: [1.0, 2.6, 4.0], after: 1.1, cap: 0.5, first: 1.7 },      // held: seconds of light it takes. first: the first night gives you longer. step: how long it needs for each pace in the dark
 };
 const STORY = new Set(['year', 'heard', 'where', 'confess']);
 const later = (s) => { const a = (x, y) => (roll(s) < 0.5 ? x : y); return [[1, a('who', 'count')], [2, a('hush', 'under')], [3, a('name', 'false')], [4, a('who', 'count')]]; };

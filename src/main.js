@@ -28,7 +28,7 @@ async function assets(name) {
 
 // ---- state --------------------------------------------------------------------------------------------------------
 const save = loadSave(), set = save.settings;
-let ride = null, plan = null, shot = 'title', shotT = 0, focus = null, stopCheckpoint = null, paused = false, last = 0, ended = false;
+let ride = null, plan = null, shot = 'title', shotT = 0, focus = null, stopCheckpoint = null, paused = false, last = 0, ended = false, result = null;
 const LINK = self === top && /^https/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';      // the game's own address, when it has one
 const memory = { ride: 0, said: {} };
 const idle = createRide({ ride: 1, seed: 1 }).vm;
@@ -36,7 +36,7 @@ let audio, scene, ui, undrawn = 0, tv = null;
 const apart = () => import(new URL('./tv.js', import.meta.url).href);                                 // the TV half is fetched only when somebody wants it
 
 function begin(opts, from = null) {
-  casting(opts.ride); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false;
+  casting(opts.ride); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false; result = null;
   shot = 'ride'; shotT = 0; focus = null; memory.ride = opts.ride;
   ui.screen('ride', { ride: opts.ride, night: N.nightCopy?.(opts.ride), retry: !!from });
 }
@@ -86,11 +86,11 @@ function handle(e) {
   if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar|faces|roof|glass/.test(e.kind)) ui.silence(); }
   if (e.type === 'you') ui.caption({ id: 'you', name: N.youCopy.name, text: N.youCopy.text, place: 'out', dur: 2.4, must: true, at: () => scene.project('you') });
   if (e.type === 'loss') { shot = 'loss'; shotT = 0; stopCheckpoint = ride.checkpoint(); recordLoss(ride.vm.loss); }
-  if (e.type === 'level1') { shot = 'level1'; shotT = 0; }
+  if (e.type === 'level1') { shot = 'level1'; shotT = 0; result = recordEnd(ride.vm.end); }      // they are down: that counts, even if you put the phone away now
   if (e.type === 'ride_done' && !ended) {
     ended = true;
     if (ride.vm.loss) ui.screen('loss', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, storey: ride.vm.storey, night: plan.ride, evidence: !!ride.evidence });
-    else { const r = recordEnd(ride.vm.end); shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, { ...memory, stuck: !(r && r.opened) && save.unlocked <= plan.ride }), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
+    else { const r = result; shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, { ...memory, stuck: !(r && r.opened) && save.unlocked <= plan.ride }), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
   }
 }
 
@@ -123,7 +123,7 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   ui = createUI(root, H); ui.screen('loading', {});
   scene = await createScene({ canvas, assets, createPeople, createGhosts, reduced: !!set.reduced, soft: !!set.soft });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
-  const called = document.title; document.addEventListener('visibilitychange', () => { pause(document.hidden); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed
+  const called = document.title; document.addEventListener('visibilitychange', () => { if (document.hidden) { ui.rest(); pause(true); } else pause(ui.resting()); document.title = document.hidden && ride && !ride.vm.end ? 'Wait ah.' : called; });      // you put the phone down. They have noticed
   addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });

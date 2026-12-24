@@ -5,7 +5,7 @@
 import { clamp, lerp, ease } from './kit.js';
 import { longHair } from './hair.js';
 const REST = () => ({ on: false, lights: 1, gap: 0, lamp: null, roll: 0, zoom: 1, push: 0, black: 0, run: false, sag: 0 });
-export const RUSH = { copy: 4.55, ghost: 1.55, hold: .95 };            // seconds into each at which it reaches you. The sound is cut to these
+export const RUSH = { copy: 4.55, ghost: 1.55, hold: .62 };            // seconds into each at which it reaches you. The sound is cut to these
 export const ROOF = [.7, 1.65, 2.6, 3.55, 5.0, 5.35, 5.7];                    // four steps across, a stop above you, and three knocks
 const HER = new Set(['pontianak', 'alone', 'tall']);
 
@@ -22,11 +22,13 @@ export function createAttack({ THREE, people }) {
   }
   // t: seconds from the start of the run. It covers the lift in an eighth of a second and stops so that you have to look at it. Then the light finds the other eye.
   // No grin and nothing below the jaw: one side of a face, a mouth that has come open too far, and the dark it is standing in
+  // Only ever one eye and what is round it: a whole face held in the light is a mask
   function run(name, t, from, side) {
+    if (t < .10) { away(); out.lights = 0; out.run = true; return; }                 // black first. Nobody sees it cross the floor
     const k = ease(clamp(t / .13)), last = ease(clamp((t - .56) / .10)), D = lerp(lerp(1.02, .92, clamp(t / .56)), .60, last), j = t > .08 ? .5 + .7 * last : 0, z = lerp(from.z, cam - D, k), mx = lens.x * D - side * .035 * k, my = 1.42 + lens.y * D + .02 * k;
     const x = lerp(from.x, mx, k) + j * .006 * D * Math.sin(t * 91), y = lerp(from.y, my, k) + j * .005 * D * Math.sin(t * 73 + 1);
     out.on = put(name, x, y, z, { wrong: 1, shape: .30, mouth: -.6, reach: ease(clamp(t / .1)) * (1 - last), shake: j, gape: .12 + .75 * last, face: lerp(from.face || 0, side * -.16, k), tilt: side * .20 * k + j * .04 * Math.sin(t * 57), pitch: .12 * k, dim: .05,
-      halo: { x: x + side * lerp(.055, .02, last), y: y - lerp(.005, .02, last), z: z + .06, r: lerp(.125, .135, last) } }) || out.on;
+      halo: { x: x + side * .034, y: y - lerp(0, .012, last), z: z + .06, r: name === 'her' ? .115 : lerp(.072, .088, last) } }) || out.on;
     out.lamp = { x: x + side * .20, y: my - .20, z: cam - D + .30, k: lerp(.36, .24, last) * clamp(t / .05), warm: 0 }; out.roll = side * .08 * ease(clamp(t / .18)) + .015 * Math.sin(t * 63) * Math.exp(-t * 3); out.zoom = 1 + .06 * k; out.lights = .04; out.run = true;
   }
   return { get out() { return out; }, update(vm, dt, { still = false, soft = false, view = null } = {}) {

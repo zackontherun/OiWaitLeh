@@ -39,7 +39,7 @@ const MORE = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 export const moreCopy = (e) => `And me. ${MORE[e.n + 2][0].toUpperCase()}${MORE[e.n + 2].slice(1)}.`;             // a child, learning to count. She has been in here since the top
 export const trickCopy = { home: (e) => ({ title: 'Everybody came home.', line: 'Well done. You can rest your thumb.' }), still: () => ({ title: 'You are still in the lift.', line: '' }) };
 export const underCopy = { cue: 'There is already a finger there. Hands off.', dark: 'Let go. That is not the button.' };
-export const hushCopy = { cue: 'No floor here. Keep the button lit.', dark: 'Hold. Don’t let it go dark.' };
+export const hushCopy = { cue: 'The light is failing. Hold the button.', dark: 'Hold. Don’t let it go dark.' };
 // It says whatever will get your thumb off the button.
 const PLEAD = [
   ['Wait ah. Let go, let me in.', 'Your thumb must be tired.', 'You let go of us before.'],

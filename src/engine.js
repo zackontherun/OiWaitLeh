@@ -428,13 +428,13 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       if (at(F.still)) { vm.sign = null; emit('trick', { state: 'still', night }); for (const p of vm.people) p.look = 'you'; } if (at(F.stare)) frighten(s.scare.last === 'stare' ? 'scratch' : 'stare', s.aboard[s.aboard.length - 1]);
       if (at(F.done)) { x.done = true; emit('trick', { state: 'over' }); L_after(); } return false;
     }
-    const D = B.hush; if (at(D.at)) { vm.hush = { under: x.under, t: 0, who: x.who, step: 0, steps: D.steps, k: 0, on: true }; emit('hush', { state: 'dark', who: x.who, night, under: x.under }); for (const p of vm.people) p.look = 'door'; }
+    const D = B.hush, kind = night === 1 ? D.first : 1; if (at(D.at)) { vm.hush = { under: x.under, t: 0, who: x.who, step: 0, steps: D.steps, k: 0, on: true }; emit('hush', { state: 'dark', who: x.who, night, under: x.under }); for (const p of vm.people) p.look = 'door'; }
     if (!vm.hush) return false; const h = vm.hush; h.t += H; vm.button.lit = h.on;
     vm.sign = h.on && night > 1 && h.t > 0.7 ? String(Math.min(29, 20 + Math.floor((h.t - 0.7) * 1.7))) : null;             // a block of nineteen storeys
     if (at(D.cue)) emit('hush', { state: 'cue', night, under: x.under });
     if (h.on && t > D.cue) {
       if (down !== x.under) { x.held += H; x.dark = 0; if (x.said < D.calls.length && x.held >= D.calls[x.said]) emit('hush', { state: 'call', n: x.said++, who: x.who, night, under: x.under }); }
-      else if (t > D.cue + D.grace * slowly || x.held > 0) { x.dark += H; if (x.dark >= D.step * slowly) { x.dark = 0; h.step++; emit('hush', { state: 'step', n: h.step, who: x.who, under: x.under }); if (h.step >= D.steps) { lose('between', null, x.who); vm.loss.under = x.under; return true; } } }
+      else if (t > D.cue + D.grace * slowly * kind || x.held > 0) { x.dark += H; if (x.dark >= D.step * slowly * kind) { x.dark = 0; h.step++; emit('hush', { state: 'step', n: h.step, who: x.who, under: x.under }); if (h.step >= D.steps) { lose('between', null, x.who); vm.loss.under = x.under; return true; } } }
       h.k = clamp(x.held / D.held); if (x.held >= D.held) { h.on = false; vm.button.lit = false; x.end = t + D.after; emit('hush', { state: 'over', who: x.who, night }); for (const p of vm.people) p.look = 'you'; }
     }
     if (x.end && t >= x.end) { x.done = true; vm.hush = null; L_after(); }
