@@ -6,8 +6,8 @@ import { createPeople } from './characters.js';
 import { createGhosts } from './ghosts.js';
 import { createUI } from './ui.js';
 import * as N from './narrative.js';
-import { setNight, guestFor } from './cast.js';
-const casting = (n) => scene.cast(setNight(n), guestFor(n)?.person);
+import { setNight, guestFor, person } from './cast.js';
+const casting = (n) => { const seats = setNight(n), guest = guestFor(n)?.person; audio.cast([...Object.values(seats), ...(guest ? [guest] : [])]); return scene.cast(seats, guest); };
 import { createAudio } from './audio.js';
 
 const q = new URLSearchParams(location.search), TEST = q.has('test');
@@ -68,10 +68,11 @@ const H = {
   },
 };
 
+const said = (e, l, place) => Math.max(l.dur, audio.speak(e.id, e.as || person(e.who), l.text, place) + 0.2);      // the words stay up for as long as the voice does
 function handle(e) {
   audio.event(e, ride.vm);
   if (e.type === 'teach') ui.teach(e.key, N.teachCopy[e.key]);
-  if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: l.dur, must: e.key === 'call.unit', at: () => scene.project(e.id) }); }
+  if (e.type === 'say') { const l = N.lineFor(e, memory); if (l && l.text) ui.caption({ id: e.id, name: l.name, text: l.text, place: e.key.startsWith('l1') ? 'in' : e.place, dur: said(e, l, e.place), must: e.key === 'call.unit', at: () => scene.project(e.id) }); }
   if (e.type === 'red' && plan.ride === 4 && !memory.red) { memory.red = 1; ui.teach('red', N.teachCopy.red); }
   if (e.type === 'ghost' && N.teachCopy[e.kind] && e.state !== 'left' && plan.ride < 6 && memory[e.kind] !== plan.ride) { memory[e.kind] = plan.ride; ui.teach(e.kind, N.teachCopy[e.kind]); }      // what makes it move, said while it can still save you
   if (e.type === 'call') {                                         // the intercom: a question for the thumb, then whatever it thinks of the answer
@@ -88,7 +89,7 @@ function handle(e) {
     if (e.state === 'over') ui.ask(null);
   }
   if (e.type === 'loss') { ui.ask(null); ui.trick(null); ui.silence(); }
-  if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: l.dur, at: () => scene.project(e.id) }); }
+  if (e.type === 'balk') { const l = N.lineFor({ ...e, key: 'balk', place: 'out', ride: plan.ride }, memory); if (l) ui.caption({ id: e.id, name: l.name, text: l.text, place: 'out', dur: said(e, l, 'out'), at: () => scene.project(e.id) }); }
   if (tv && ((e.type === 'scare' && /slam|glass/.test(e.kind)) || e.type === 'loss')) setTimeout(() => tv && tv.buzz(400), e.type === 'loss' ? 1500 : (ride.vm.scare?.at || 0) * 1000);
   if (e.type === 'scare') { recordScare(e); if (/slam|extra|ajar|faces|roof|glass/.test(e.kind)) ui.silence(); }
   if (e.type === 'you') ui.caption({ id: 'you', name: N.youCopy.name, text: N.youCopy.text, place: 'out', dur: 2.4, must: true, at: () => scene.project('you') });

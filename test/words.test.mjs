@@ -10,3 +10,8 @@ test('nobody outside talks about "that one inside" unless that one is inside', (
   assert.ok(heard > 0); setNight(1);
 });
 test('nobody inside says you kept the wrong one', () => { for (const w of Object.keys(NAMES)) assert.doesNotMatch(SWAP[w].join(' '), /wrong one|real one|right one upstairs/); });
+
+test('a recorded line is a line somebody still says', async () => {      // rewrite a caption and its voice goes quiet without a word: this is the word
+  const { readFileSync } = await import('node:fs'), at = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), said = ['dialogue', 'dialogue-living', 'story', 'narrative'].map((f) => at(`src/${f}.js`)).join('\n');
+  for (const w of ['goh', 'rajan', 'sim', 'nurul', 'devi', 'jun', 'tan', 'yati']) for (const line of Object.keys(JSON.parse(at(`assets/audio/${w}.json`))[w])) assert.ok(said.includes(line), `${w}: ${line}`);
+});

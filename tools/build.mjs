@@ -15,8 +15,9 @@ const SITE = process.env.SITE || 'https://zackontherun.github.io/OiWaitLeh/', he
 for (const f of ['static/icon.png', 'static/share.jpg', 'static/LICENSE-three.txt', 'CREDITS.md', 'assets/fonts/OFL-Overpass.txt']) fs.copyFileSync(path.join(root, f), path.join(dist, path.basename(f)));
 fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<!--SITE-->', head).replace('/*CSS*/', () => css.code).replace('<!--JS-->', '<script type="module" src="./game.js"></script>'));
 if (process.argv.includes('--single')) {
+  const BESIDE = /^audio\/(goh|rajan|sim|nurul|devi|jun|tan|yati)\./;      // the neighbours' voices do not fit in one file: put assets/audio/ next to it, or they are captions only
   const js = fs.readFileSync(path.join(dist, 'game.js'), 'utf8').replace(/<\/script/g, '<\\/script');
-  const pack = '<script>window.__A=' + JSON.stringify(Object.fromEntries(Object.entries(A).map(([k, f]) => [k, (/\.bin$/.test(k) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }) : fs.readFileSync(f)).toString('base64')]))) + '</script>';
+  const pack = '<script>window.__A=' + JSON.stringify(Object.fromEntries(Object.entries(A).filter(([k]) => !BESIDE.test(k)).map(([k, f]) => [k, (/\.bin$/.test(k) ? zlib.gzipSync(fs.readFileSync(f), { level: 9 }) : fs.readFileSync(f)).toString('base64')]))) + '</script>';
   fs.writeFileSync(path.join(dist, 'single.html'), html.replace('<!--SITE-->\n', '').replace('/*CSS*/', () => css.code).replace('<!--JS-->', () => pack + '<script type="module">' + js + '</script>'));
 }
 console.log('built', path.relative(root, dist), 'game.js', (fs.statSync(path.join(dist, 'game.js')).size / 1024 | 0) + 'K', 'assets', (total / 1024 | 0) + 'K', ship.length + ' files');

@@ -54,6 +54,16 @@ export function createAudio(assets, opt = {}) {
     load('voice.json', [['voice', 'talk', 'v:']]).then((v) => Object.assign(bank, v)).catch((e) => console.warn('nobody is speaking: ' + e.message));      // last, and never waited for
   })().catch((e) => { console.warn('sound is off: ' + e.message); });
 
+  // The neighbours' own voices, a pack each, and only for whoever is about tonight: the others are let go, a phone has little to spare.
+  const heard = new Map();
+  function cast(names) {
+    for (const w of [...heard.keys()]) if (!names.includes(w)) heard.delete(w);
+    return Promise.all(names.filter((w) => !heard.has(w)).map((w) => {
+      const lines = {}; heard.set(w, lines);
+      return ready.then(() => bank && load(w + '.json', [[w, 'talk', '']])).then((v) => Object.assign(lines, v)).catch((e) => { if (heard.get(w) === lines) heard.delete(w); console.warn(w + ' is not speaking: ' + e.message); });
+    }));
+  }
+
   // ---- the room -----------------------------------------------------------------------------------------------------------------
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const low = (f, to) => { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.Q.value = 0.4; if (to) b.connect(to); return b; };
@@ -102,6 +112,18 @@ export function createAudio(assets, opt = {}) {
     const k = { who: p.who, d: p.d, tIn: p.tIn, pT: p.pT, phase: p.phase, run: 0, foot: 0.3, turn: 0.12, n: 0, sill: false, away: 0, f: f.frequency, g: g.gain, pan: s.pan, toLand: toLand.gain, toCar: toCar.gain, wetL: wetL.gain, wetS: wetS.gain, wetC: wetC.gain, wetD: wetD.gain, in: f, nodes: [f, g, s, toLand, toCar, wetL, wetS, wetC, wetD], loops: [], idle: 0, breathed: -9 };
     folk.set(p.id, k); return k;
   }
+  // What they say comes from where they stand, through the doors and round the corner like their feet. A copy has the very same voice: it is no clue.
+  let talking = null;
+  const hushed = (to = 0, tc = 0.03) => { if (!talking) return; const { v } = talking; talking = null; v.gain.cancelScheduledValues(now()); v.gain.setTargetAtTime(to, now(), tc); };
+  function speak(id, who, text, place) {
+    if (!up() || hush) return 0;
+    const b = heard.get(who)?.[text]; if (!b) return 0;
+    const k = folk.get(id), out = place === 'out', both = talking && talking.out && out && talking.id !== id, s = ctx.createBufferSource(), v = gain(db(out ? 0 : -9)), me = { v, id, out };
+    hushed(both ? 0.5 : 0, 0.05);      // one at a time, or nobody is understood. Two of them shouting on the landing may overlap
+    s.buffer = b; s.connect(v);
+    if (k) v.connect(k.in); else { v.connect(out ? bus.door : bus.car); v.connect(gain(0.3, out ? bus.inLanding : bus.inCar)); }
+    s.start(now() + 0.004); talking = me; s.addEventListener('ended', () => { if (talking === me) talking = null; if (live) v.disconnect(); }); return b.duration;
+  }
   function roll(k, on) {                                              // wheels only exist while they turn
     if (on && !k.roll && (k.who === 'goh' || k.who === 'sim')) {
       const make = (name) => { const src = ctx.createBufferSource(), v = gain(0, k.in); src.buffer = bank['loop:' + name]; src.loop = true; src.connect(v); src.start(now(), rnd()); k.loops.push(src); if (live) src.onended = () => v.disconnect(); return { g: v.gain, rate: src.playbackRate }; };
@@ -147,7 +169,7 @@ export function createAudio(assets, opt = {}) {
   // ---- the ride ------------------------------------------------------------------------------------------------------------------------
   let seen = null, t0 = -1, clock = 0, lastOpen = 0, lastTravel = 0, lastStorey = 0, down = false, motor = false, hush = false, cues = [], next = {}, ride = 1, wasRefused = false, toned = false, lossT = -1, lossV = 0, away = false, dead = null;
   const later = (sec, fn) => cues.push({ at: clock + sec, fn });
-  function reset(vm) { seen = vm; t0 = -1; lastOpen = vm.door.open; lastTravel = vm.travel; lastStorey = vm.storey; down = false; motor = false; hush = vm.phase === 'loss'; cues = []; lossT = -1; lossV = 0; away = false; hold(); if (dead) dead.reset(); for (const [id, k] of folk) lose(id, k); }
+  function reset(vm) { hushed(); seen = vm; t0 = -1; lastOpen = vm.door.open; lastTravel = vm.travel; lastStorey = vm.storey; down = false; motor = false; hush = vm.phase === 'loss'; cues = []; lossT = -1; lossV = 0; away = false; hold(); if (dead) dead.reset(); for (const [id, k] of folk) lose(id, k); }
   // Somebody was left on the landing. Whoever it was, they take the stairs, and you hear them start. It is the same sound either way.
   function stairs(who, level = -10, steps = 9, wait = 0.22) {
     const me = FEET[who]; for (let i = 0; i < steps; i++) { const g = level - i * 1.7 - (i % 2) * 1.5, at = wait + i * me.beat * (1 + (rnd() - 0.5) * 0.08); later(at, () => { if (hush) return; under(me.set, g - (who === 'goh' || who === 'sim' ? 6 : 0), { p: -0.3 }); if (who === 'goh') under('drop', g, { p: -0.3, at: 0.13 }); if (who === 'sim') under('pot', g - 2, { p: -0.3, at: 0.13 }); }); }
@@ -158,6 +180,7 @@ export function createAudio(assets, opt = {}) {
     if (vm !== seen) reset(vm);
     if (e.type === 'ride_start' && ride === 1 && !e.stop && !e.retry) outside('goh', 0.75, 3);                          // the first thing you hear in this game
     const stop = vm.stop, aboard = (w) => vm.people.some((p) => p.id === w && p.phase === 'aboard');
+    if (/^(loss|scare|you|hush|call)$/.test(e.type) && !(e.type === 'hush' && e.state === 'over')) hushed();      // whoever was talking stops
     switch (e.type) {
       case 'travel_start': motor = true; if (ride > 1 && stop === 3) for (let i = 0, at = 1; i < 8; i++, at += .46 * .72 ** i) hit('d:nail', -13 - i * 1.4, { to: bus.near, p: -.2 + i * .06, rate: 1.55, at });      // marbles, on the roof of the lift car('relay', -15, { p: .1 }); car('brake_off', -13, { at: 0.09 });
         if (aboard('goh') && ((ride === 1 && stop === 1) || (wasRefused && (ride + stop) % 2))) below(4, -11, 1.9);      // it is with you in the car, and it is also coming from down there
@@ -270,7 +293,7 @@ export function createAudio(assets, opt = {}) {
   function event(e, vm) { if (e.type === 'ride_start') { ride = e.ride || 1; wasRefused = false; toned = false; } if (!up() || !vm) return; try { told(e, vm); } catch (x) { oops(x); } try { if (dead) dead.event(e, vm); } catch (x) { oops(x); } }
   function frame(vm, dt) { if (!up() || !vm) return; try { run(vm, dt); } catch (x) { oops(x); } }
   return {
-    unlock, event, frame, ready,
+    unlock, event, frame, ready, cast, speak: (...a) => { try { return speak(...a); } catch (x) { oops(x); return 0; } },
     setSoft(b) { soften = !!b; },
     setMute(b) { muted = !!b; level(); },
     duck(b) { ducked = !!b; level(); clearTimeout(sleeping); if (!ctx || !live) return; if (b) sleeping = setTimeout(() => ctx.state === 'running' && ctx.suspend().catch(() => {}), 150); else wake(); },

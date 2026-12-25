@@ -20,7 +20,7 @@ const SAY = {                                                  // used only wher
   settings: 'Settings', paused: 'Paused', lift: 'Lift your thumb first.', pause: 'Pause', done: 'Done', resume: 'Keep going', leave: 'Back to the title', sure: 'Leave this ride? Tap again', later: 'The doors wait longer, from your next ride.',
   upright: 'Turn your phone upright.', outside: 'Outside', on: 'On', off: 'Off',
 };
-const TOGGLES = [['mute', 'Sound', '', true], ['captions', 'Captions', ''], ['soft', 'Softer scares', 'No sudden faces or loud sounds.'], ['relaxed', 'Relaxed timing', 'The doors wait longer.'], ['reduced', 'Reduced motion', '']];
+const TOGGLES = [['mute', 'Sound', 'The voices are AI-generated.', true], ['captions', 'Captions', ''], ['soft', 'Softer scares', 'No sudden faces or loud sounds.'], ['relaxed', 'Relaxed timing', 'The doors wait longer.'], ['reduced', 'Reduced motion', '']];
 const HOLD_TO_BEGIN = 0.8, TAP = 0.35, SHUT = 0.42, CARD = 2.1, HUSH = 0.9, STALLED = 12000;      // seconds; the last in ms
 
 const el = (tag, cls, parent, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (parent) parent.append(n); return n; };
