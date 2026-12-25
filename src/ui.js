@@ -309,6 +309,7 @@ export function createUI(root, H) {
     ul.classList.toggle('told', !!c.people);
     const p = el('p', 'line', enIn); enIn.insertBefore(p, ul);                    // the news first, by itself. Then the names
     phrases(el('span', '', p), str(c, 'line', 'closing', 'text') || (left.length ? 'Someone is still upstairs.' : 'Everybody is home.')); if (str(c, 'next')) phrases(el('span', 'then', p), str(c, 'next'));
+    if (str(c, 'odd')) phrases(el('span', 'odd', p), str(c, 'odd'));
     setCue(''); const on = saved.length > 0 && !!data.nextNight, n = data.nextNight && data.nextNight.name ? { n: (data.night || 1) + 1, ...data.nextNight } : night((data.night || 1) + 1);
     setMain(on ? SAY.next(n) : str(c, 'again') || SAY.up); backWords = !on ? '' : left.length ? SAY.fix(left) : SAY.same;
     dark();

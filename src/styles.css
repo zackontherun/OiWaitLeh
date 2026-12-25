@@ -104,6 +104,7 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 .card { left: 24px; right: 24px; top: calc(var(--ht) + (var(--pt) - var(--ht)) * .42); transform: translateY(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
 .card { background: rgba(8, 10, 9, .74); padding: 16px 12px 14px; max-width: 400px; margin: 0 auto; } .beside .card { padding: 14px; } .beside .faces { gap: 2px; justify-content: flex-start; }
 .card.on { opacity: 1; transition-duration: .4s; }
+#ui.coming .card::after { content: "The lift is coming."; display: block; margin-top: 12px; font-size: 16px; opacity: 0; animation: name 1s 1.5s both; }
 .card small { display: block; font-size: 16px; } .card b { display: block; font-weight: inherit; font-size: 32px; line-height: 1.2; margin: 2px 0 12px; } .card p { font-size: 18px; }
 .faces { display: flex; align-items: flex-start; justify-content: center; gap: 10px; margin: 0 0 14px; padding: 0; } .faces li { flex: 0 1 68px; min-width: 0; font-size: 13px; line-height: 1.2; list-style: none; }
 .faces img { display: block; width: 100%; max-width: 64px; aspect-ratio: 64 / 76; box-sizing: border-box; margin: 0 auto 5px; object-fit: cover; background: #1a1c1a; border: 2px solid #d9d4c4; border-bottom-width: 8px; }
@@ -126,7 +127,7 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 @keyframes name { from { opacity: 0; } } @keyframes said { from { opacity: 0; } }
 .ph { display: inline-block; text-wrap: balance; }
 .notice .line { font-size: 18px; text-align: left; margin-top: 14px; animation: name 1.2s .8s both; }
-.notice .line > span { display: block; } .notice .then { margin-top: 8px; font-size: 16px; animation: name 1.2s 3.8s both; }
+.notice .line > span { display: block; } .notice .then, .notice .odd { margin-top: 8px; font-size: 16px; animation: name 1.2s 3.8s both; } .notice .odd { color: #f2c84b; animation-delay: 5.4s; }
 .foot { margin-top: 14px; font-size: 14px; opacity: .86; }
 
 .rows { left: max(28px, calc(50% - 170px)); right: max(28px, calc(50% - 170px)); top: calc((var(--sat) + var(--by) - 34px) / 2); transform: translateY(-50%); }
@@ -174,7 +175,7 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 .beside[data-screen=ride] .cue { left: 18px; right: auto; width: var(--col); bottom: 24px; text-align: left; white-space: normal; }
 .big .cap { font-size: 21px; } .big .cap b { font-size: 16px; }
 .big .cue { font-size: 23px; } .big .side { font-size: 19px !important; } .big .corner { font-size: 16px; } .big .tag { font-size: 19px !important; } .big .tag span { max-width: 350px; }
-.big .line { font-size: 28px; } .big .notice .line { font-size: 23px; } .big .notice > * { width: 420px; } .big .notice h2 { font-size: 26px; } .big .notice .then { font-size: 19px; } .big .board b { font-size: 23px; } .big .board small, .big .foot { font-size: 16px; }
+.big .line { font-size: 28px; } .big .notice .line { font-size: 23px; } .big .notice > * { width: 420px; } .big .notice h2 { font-size: 26px; } .big .notice .then, .big .notice .odd { font-size: 19px; } .big .board b { font-size: 23px; } .big .board small, .big .foot { font-size: 16px; }
 .big .who span { font-size: 18px; } .big .card b { font-size: 42px; } .big .card p { font-size: 22px; } .big .card small { font-size: 19px; }
 
 /* somebody is at the lens: no words over them */
@@ -186,3 +187,6 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 :is([data-screen=settings], [data-screen=nights], [data-screen=share]) .card { visibility: hidden; }
 .beside .notice h2 { display: block; font-size: 17px; margin: 0 0 2px; } .beside .settings .rows { top: 30px; } .beside .settings .rows button { min-height: 46px; } .beside .settings .posted p { font-size: 14px; }
 @media (max-height: 700px) { #ui:not(.beside)[data-screen=settings] .head { visibility: hidden; } }
+/* a short phone: the notice and the names both fit above the button, whatever has to be left unsaid */
+@media (max-height: 700px) { .board li:not(.gap) small, .notice .then:has(+ .odd) { display: none; } }
+@media (max-height: 600px) { .notice .board { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; } }

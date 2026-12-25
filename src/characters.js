@@ -7,22 +7,22 @@ import { makeHead } from './characters/head.js';
 
 export function createPeople({ THREE, assets, parent }) {
   const group = new THREE.Group(); group.name = 'people'; parent.add(group);
-  const kits = {}, cast = new Map(), posed = new Map(); let things = null, lastVm = null, lastT = 0, seats = Object.fromEntries(RESIDENTS.map((w) => [w, w])), busy = 0, turn = 0;
-  const get = (w) => (w in kits ? null : loadPerson(THREE, assets, w).then((k) => { kits[w] = k; }, (e) => { if (w !== 'her') throw e; kits.her = null; })), kitOf = (who) => kits[seats[who] || who];
+  const kits = {}, cast = new Map(), posed = new Map(); let things = null, lastVm = null, lastT = 0, seats = Object.fromEntries(RESIDENTS.map((w) => [w, w])), busy = 0, turn = 0, settled = null;
+  const coming = {}, get = (w) => (w in kits ? null : (coming[w] ||= loadPerson(THREE, assets, w).then((k) => { kits[w] = k; }, (e) => { if (w !== 'her') throw e; }).finally(() => { delete coming[w]; }))), kitOf = (who) => kits[seats[who] || who];
   function forget(o) { group.remove(o.group, o.thing.root); }
   // tonight's four: { seat: person }. The others are put out of memory, because a phone has little of it
   async function use(next, guest = null) {
-    const mine = ++turn, all = [...Object.values(next), 'her', ...(guest ? [guest] : [])]; if (!all.every((w) => w in kits)) { busy++; try { await Promise.all(all.map(get)); } finally { busy--; } } if (mine !== turn) return;
+    const mine = ++turn, all = [...Object.values(next), ...(guest ? [guest] : [])]; if (!all.every((w) => w in kits)) { busy++; try { await Promise.all(all.map(get)); } finally { busy--; } } settled = Promise.resolve(get('her')); if (mine !== turn) return;      // she is fetched last, and nobody waits for her
     for (const map of [cast, posed]) for (const [id, o] of map) if (o.kit !== kits[next[o.who] || o.who]) { forget(o); map.delete(id); }
-    seats = { ...next }; const need = new Set(all);
+    seats = { ...next }; const need = new Set([...all, 'her']);
     for (const w in kits) if (kits[w] && !need.has(w)) { const k = kits[w]; delete kits[w]; for (const [n, t] of Object.entries(k.tex)) if (n !== 'hair') t.dispose(); for (const g of [k.body, k.face, k.hair, k.bare]) if (g) g.dispose(); }
   }
-  const ready = Promise.allSettled([loadThings(THREE, assets).then((t) => { things = t; }), ...RESIDENTS.map(get)]).then(() => api);
+  const ready = Promise.allSettled([loadThings(THREE, assets).then((t) => { things = t; })]).then(() => api);
   const make = (id, who, map = cast, as = who) => { let o = map.get(id); if (o && o.kit !== kitOf(as)) { forget(o); map.delete(id); o = null; } if (!o) { if (!things || !kitOf(as)) return null; o = makePerson(THREE, kitOf(as), things, seatOf(who), id); o.kit = kitOf(as); o.who = who; group.add(o.group, o.thing.root); map.set(id, o); } return o; };
   const show = (o, on) => { o.group.visible = o.thing.root.visible = on; };
   const headOf = (id) => { const o = cast.get(id) || posed.get(id); return o && o.group.visible ? o.head : null; };
   const api = {
-    group, ready, headOf, use, get busy() { return busy > 0; },
+    group, ready, headOf, use, get settled() { return settled; }, get busy() { return busy > 0; },
     // a head of your own for close-ups: { group, face, hair, geometry, materials, morphs, set({ blink, smile, brows, open, wrong }), look(yaw, pitch), turn(x, y, z), eyes }. See characters/head.js
     headFor: (who) => (kitOf(who) ? makeHead(THREE, kitOf(who)) : null),
     itemOf: (id) => { const o = cast.get(id) || posed.get(id); return o && o.thing.root.visible ? o.thing.center() : null; },

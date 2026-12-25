@@ -136,18 +136,26 @@ const TITLE = ['Nobody came home.', 'One came home.', 'Two came home.', 'Three c
 const NEXT = {                                                   // what you notice on the way to your own door. Tomorrow night's, already
   none: ['On the stairs, four people. Then five.'],
 };
+// the quiet things, counted. One of them is given away, and it is not the same one next time
+const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
+const HINT = { glass: 'One was in the door glass.', cctv: 'One was only on the CCTV.', way: 'Somebody moved over for nobody.', gone: 'Somebody left, but not their things.', stands: 'Somebody ran for the lift, and then only stood there.' };
+export function oddCopy(end, plays = 1) {
+  const o = (end && end.odd) || [], n = o.length; if (!n) return '';
+  return n === 1 ? `One quiet thing was wrong tonight. ${HINT[o[0]].replace(/^One was/, 'It was')}` : `${NUMBER[n]} quiet things were wrong tonight. ${HINT[o[Math.max(0, plays - 1) % n]]} Did you see the other${n > 2 ? 's' : ''}?`;
+}
 export function endingCopy(end, memory = {}) {
   const saved = (end && end.saved) || [], missed = SEATS.filter((w) => !saved.includes(w)), all = { ...ONE_MISSING, ...MISSING2 }, one = { ...ONE_HOME, ...HOME1 }, lives = { ...HOMECOMING, ...HOME2 }, known = missed.every((w) => person(w) === w), n = saved.length, stuck = memory.stuck && n < 3, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : stuck ? 'The lift will not let you off. It wants three home.' : FOUND[r] || afterCopy(r + 1);
   const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
     : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? all[person(missed[0])] : n === 1 ? one[person(saved[0])] : known ? PAIR[missed.slice().sort().join(' ')] : 'Four stools at the stone table. Two people sit down, and then look at the other two.';
   const people = Object.fromEntries(SEATS.map((w) => [w, { name: NAMES[person(w)], home: saved.includes(w), line: nth(lives[person(w)][saved.includes(w) ? 'home' : 'missed'], r) }]));
   const count = n && r % 2 === 1 && r < 4 ? ` ${['', 'One neighbour', 'Two neighbours', 'Three neighbours', 'Four neighbours'][n]} and you. The camera counted ${['', 'three', 'four', 'five', 'six'][n]}.` : '';      // somebody else was in there
-  return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n && !stuck ? next : line) + count, people, next: r < 4 && n && !stuck ? line : last && stuck ? 'It wants three home.' : next, again: 'Go back up' };
+  return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n && !stuck ? next : line) + count, people, odd: oddCopy(end, memory.plays), next: r < 4 && n && !stuck ? line : last && stuck ? 'It wants three home.' : next, again: 'Go back up' };
 }
 
 // ---- something a person would really paste into the family group -----------------------------------------------------------------
 export function shareCopy(end, night = 1) {
   const n = ((end && end.saved) || []).length, x = nightCopy(night);
   const said = ['I took the lift down and left everybody upstairs. You try, see if you are nicer than me.', 'Four neighbours asked me to hold the lift. I brought down one. You try.', 'I brought down two neighbours and left two on the stairs. I feel quite bad actually. You try.', 'Got three out of four neighbours home. One small mistake only. You try.', 'Got all four neighbours home. Now I look twice before I hold any lift.'][n];
-  return `Hold the Lift, night ${x.n}: ${x.name}. ${said}`;
+  const o = ((end && end.odd) || []).length, dare = o > 1 ? ` ${NUMBER[o]} quiet things were wrong on my ride. See how many you can spot on yours.` : '';
+  return `Hold the Lift, night ${x.n}: ${x.name}. ${said}${dare}`;
 }

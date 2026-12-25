@@ -46,6 +46,7 @@ export function createAudio(assets, opt = {}) {
   }
   const load = async (table, packs) => { const [map, ...raw] = await Promise.all([table, ...packs.map((x) => x[0] + '.mp3')].map((f) => assets('audio/' + f))), out = {}; for (const [i, [id, kind, name]] of packs.entries()) Object.assign(out, await open(raw[i], map[id], kind, name, kind === 'talk' ? 24000 : 44100)); return out; };
   const ready = (async () => {
+    if (opt.after) await opt.after;                              // the picture first: a phone on a slow line has one pipe
     const block = await load('map.json', [['one', 'one', ''], ['loop', 'loop', 'loop:'], ['ir', 'ir', 'ir:']]);
     const others = await load('dead.json', [['dead', 'one', 'd:'], ['face', 'one', 'f:'], ['low', 'loop', 'loop:']]).then(async (o) => ({ ...o, ...await load('maul.json', [['maul', 'one', 'm:']]) })).catch((e) => { console.warn('the dead are quiet: ' + e.message); return {}; });      // the lift works without them
     bank = { ...block, ...others }; if (ctx) build();

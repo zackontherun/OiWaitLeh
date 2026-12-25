@@ -200,7 +200,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   let info = {};
   for (const k in P) R.initTexture(P[k]); aim(); for (const s of [setS, pplS, overS, hudS, endS]) R.compile(s, cam); if (ghosts.overlay && ghosts.overlayCamera) R.compile(ghosts.overlay, ghosts.overlayCamera);   // no hitches later: everything is on the card before the title shows
   return {
-    get lost() { return lost; }, get hurt() { return !!A.run; }, cast: (seats, guest) => people.use(seats, guest), get casting() { return people.busy; },
+    get lost() { return lost; }, get hurt() { return !!A.run; }, cast: (seats, guest) => people.use(seats, guest), get casting() { return people.busy; }, get settled() { return people.settled; },
     resize(w, h, d = 1, safe = {}) { dpr = d; L = plan(w, h, safe); st.shot = ''; governor.reset(); resized = true; const c = ghosts.overlayCamera; if (c) { c.left = -w / h / 2; c.right = w / h / 2; c.top = .5; c.bottom = -.5; c.updateProjectionMatrix(); } },
     // title: f = pixels per unit tangent, eye = horizon, gap = where the light stands between the two leaves. strip = the calm floor above the panel, for the words
     render, layout: () => ({ button: { ...L.button }, panelTop: L.panelTop, headTop: L.headTop, strip: { x: 0, y: L.panelTop - L.strip, w: L.W, h: L.strip }, world: { x: 0, y: 0, w: L.W, h: L.panelTop }, title: { x: 0, y: L.safe.top, w: L.W, h: L.title.cy - L.title.f * TOPT - L.safe.top, f: L.title.f, eye: L.title.cy, gap: { x0: L.cx - GAP / 5.975 * L.title.f, x1: L.cx + GAP / 5.975 * L.title.f } } }),

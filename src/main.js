@@ -36,7 +36,7 @@ let audio, scene, ui, undrawn = 0, tv = null;
 const apart = () => import(new URL('./tv.js', import.meta.url).href);                                 // the TV half is fetched only when somebody wants it
 
 function begin(opts, from = null) {
-  casting(opts.ride); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false; result = null;
+  casting(opts.ride).catch(failed); ride = createRide({ ...opts, relaxed: set.relaxed, from }); plan = opts; stopCheckpoint = from; ended = false; result = null;
   shot = 'ride'; shotT = 0; focus = null; memory.ride = opts.ride;
   ui.screen('ride', { ride: opts.ride, night: N.nightCopy?.(opts.ride), retry: !!from });
 }
@@ -90,7 +90,7 @@ function handle(e) {
   if (e.type === 'ride_done' && !ended) {
     ended = true;
     if (ride.vm.loss) ui.screen('loss', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, storey: ride.vm.storey, night: plan.ride, evidence: !!ride.evidence });
-    else { const r = result; shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, { ...memory, stuck: !(r && r.opened) && save.unlocked <= plan.ride }), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
+    else { const r = result; shot = 'epilogue'; shotT = 0; ui.screen('ending', { end: ride.vm.end, copy: N.endingCopy(ride.vm.end, { ...memory, plays: save.nights[plan.ride]?.plays, stuck: !(r && r.opened) && save.unlocked <= plan.ride }), share: N.shareCopy(ride.vm.end, plan.ride) + LINK, night: plan.ride, result: r, nextNight: r && r.opened ? N.nightCopy?.(r.opened) : save.unlocked > plan.ride ? N.nightCopy?.(plan.ride + 1) : null }); }
   }
 }
 
@@ -105,7 +105,7 @@ function step(dt, draw = true) {
   if (ride && !paused && !scene.lost && !scene.casting && shot !== 'evidence') { ride.tick(dt); for (const e of ride.drain()) handle(e); }
   const vm = shot === 'evidence' ? ride.evidence.vm : ride ? ride.vm : idle;
   const b = ui.button && ui.button(); if (b) Object.assign(vm.button, b);
-  audio.frame(vm, dt); ui.tick(dt, vm); undrawn += dt; if (draw) { scene.render(vm, undrawn, { shot, shotT, focus }); undrawn = 0; root.classList.toggle('hurt', scene.hurt); } else scene.debug.people.update(vm, dt, { shot, shotT, focus });
+  audio.frame(vm, dt); const wait = !!(ride && scene.casting); root.classList.toggle('coming', wait); ui.tick(wait ? 0 : dt, vm); undrawn += dt; if (draw) { scene.render(vm, undrawn, { shot, shotT, focus }); undrawn = 0; root.classList.toggle('hurt', scene.hurt); } else scene.debug.people.update(vm, dt, { shot, shotT, focus });
 }
 function frame(now) { const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; step(dt); requestAnimationFrame(frame); }
 
@@ -117,9 +117,11 @@ function resize() {
 }
 const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); last = performance.now(); };
 
+function failed(e) { console.error(e); if (ui) ui.fatal(); else root.textContent = 'This phone cannot run the lift. Update your browser, or try another phone.'; }
+
 (async () => {
   if (q.has('pad')) return (await apart()).pad(q.get('pad'));               // this phone is only the button
-  audio = createAudio(assets, { soft: !!set.soft }); audio.setMute(set.mute);
+  let pictured; audio = createAudio(assets, { soft: !!set.soft, after: new Promise((ok) => { pictured = ok; }) }); audio.setMute(set.mute);
   ui = createUI(root, H); ui.screen('loading', {});
   scene = await createScene({ canvas, assets, createPeople, createGhosts, reduced: !!set.reduced, soft: !!set.soft });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120)); resize();
@@ -127,8 +129,10 @@ const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); 
   addEventListener('blur', () => ride && ride.cancel()); addEventListener('pagehide', () => pause(true));
   for (const t of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-  await casting(forced ? forced.ride : save.unlocked); ui.screen('title', { copy: N.titleCopy, save });
+  // the title does not wait for people nobody can see yet. The ride does: it stands still until its four are here
+  pictured(); const first = casting(forced ? forced.ride : save.unlocked); if (TEST) { await first; await scene.settled; } else first.catch(failed);
+  ui.screen('title', { copy: N.titleCopy, save });
   // Tests drive the clock by hand: ?test=1 exposes window.G and does not start requestAnimationFrame.
   if (TEST) window.G = { step, auto: 0, get ride() { return ride; }, get vm() { return ride ? ride.vm : idle; }, scene, ui, audio, H, begin, set, get shot() { return shot; } };
   if (TEST) { step(0); document.documentElement.dataset.ready = '1'; } else { last = performance.now(); requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; }
-})().catch((e) => { console.error(e); if (ui) ui.fatal(); else root.textContent = 'This phone cannot run the lift. Update your browser, or try another phone.'; });
+})().catch(failed);

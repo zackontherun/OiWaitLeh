@@ -1,6 +1,7 @@
 // The woman in white on the landing, her flowers, her hair on the cabin light, her nails on the glass.
 import * as THREE from 'three';
 import { PATH_LEN, pathAt } from '../../shared/plan.js';
+import { seatOf } from '../cast.js';
 import { cardMaterial, plane, shine, fromOf, clamp, lerp, ease, ramp, damp } from './kit.js';
 // name: [cell, where it was painted (x, z), k per channel] ; from blender/ghosts/pack_cards.py
 const CARD = {
@@ -10,7 +11,9 @@ const CARD = {
 const FAR = ['back', 'side', 'back', 'backturn', 'back', 'side'], NEAR = ['front', 'reach', 'one'];
 const cell = (i) => { const e = .0008, c = i % 4, r = i >> 2; return [c / 4 + e, 1 - (r + 1) / 2 + e, (c + 1) / 4 - e, 1 - r / 2 - e]; };
 // metres to the sill -> floor. Beyond the corner the corridor goes on to a gate at about z = -8.6, so far away is drawn a little nearer than it says.
-export function standAt(d) { const L = PATH_LEN.corridor, bend = L - .95; if (d <= bend) { const p = pathAt('corridor', Math.max(.34, d)); return { x: p.x, z: p.z }; } return { x: lerp(.72, .56, clamp((d - bend) / 4)), z: -5.3 - Math.min(2.5, (d - bend) * .50) }; }
+// `full`: somebody is standing front right with a box, and would hide her. She stands a little further in, against the pillar
+export function standAt(d, full = false) { const p = stand(d); if (full) p.x -= .24 * ramp(-p.z, 1.6, 4.2); return p; }
+function stand(d) { const L = PATH_LEN.corridor, bend = L - .95; if (d <= bend) { const p = pathAt('corridor', Math.max(.34, d)); return { x: p.x, z: p.z }; } return { x: lerp(.72, .56, clamp((d - bend) / 4)), z: -5.3 - Math.min(2.5, (d - bend) * .50) }; }
 
 export function makePale(map, big) {
   const g = new THREE.Group(), geo = plane(1.10, 1.98), mats = {}, mesh = new THREE.Mesh(geo); g.name = 'pontianak';
@@ -24,8 +27,8 @@ export function makePale(map, big) {
       if (taken) { name = 'sill'; const m = mats.sill, u = m.uniforms; m.depthWrite = true; g.visible = true; mesh.material = m; mesh.position.set(.01, .955, .62); under.position.set(.01, .004, .64); u.uTime.value = t; u.uA.value = 1; m.gain = .95; under.material.uniforms.uA.value = .7; return; }          // the light comes back, and she is standing in here with you
       const G = vm.ghost, on = !!G && (G.kind === 'pontianak' || (G.kind === 'glimpse' && G.state !== 'left')) && vm.phase !== 'loss' && vm.door.open > .01; g.visible = on; if (!on) return;
       const s = G.step | 0; name = G.kind === 'glimpse' ? 'glimpse' : G.state === 'sill' ? 'sill' : G.state === 'near' ? NEAR[s % 3] : G.state === 'left' ? name : FAR[s % 6];
-      mats.sill.depthWrite = false; const p = standAt(G.d), z = Math.min(-.30, p.z), m = mats[name], u = m.uniforms; mesh.material = m; mesh.position.set(p.x, .945 + (G.state === 'sill' ? 0 : .012 * Math.sin(t * .5)), z); under.position.set(p.x, .004, z + .02);
-      u.uTime.value = t; u.uA.value = 1 - ramp(vm.dip || 0, .70, .96); m.gain = G.state === 'sill' ? 1.35 : z < -5.5 ? 1.6 : 1.25; under.material.uniforms.uA.value = .55 * u.uA.value;
+      mats.sill.depthWrite = false; const p = standAt(G.d, vm.people.some((q) => q.phase === 'aboard' && !q.hidden && /^(rajan|sim)$/.test(seatOf(q.who)))), z = Math.min(-.30, p.z), m = mats[name], u = m.uniforms; mesh.material = m; mesh.position.set(p.x, .945 + (G.state === 'sill' ? 0 : .012 * Math.sin(t * .5)), z); under.position.set(p.x, .004, z + .02);
+      u.uTime.value = t; u.uA.value = 1 - ramp(vm.dip || 0, .70, .96); m.gain = G.state === 'sill' ? 1.35 : z < -5.5 ? .85 : lerp(1.25, .95, ramp(-z, 2.5, 5)); under.material.uniforms.uA.value = .55 * u.uA.value;
     } };
 }
 

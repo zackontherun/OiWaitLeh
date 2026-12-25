@@ -189,6 +189,8 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   }
   // Once a night, late on: the light goes, and when it is back one of them is not in the lift. The trolley is. Then the doors open, and guess who is waiting.
   // It is a copy like any other, and it looks like one. What is still standing in the lift is what gives it away.
+  // quiet things that nobody in the lift will explain. Counted once each, and only when they really showed: the ending says how many
+  function odd(k) { const o = (s.odd ||= []); if (!o.includes(k)) o.push(k); }
   function vanish() {
     if (night < 3 || s.vanished || spec.signal || spec.cabin || spec.dark || !/^(copy|stairs|tail|tcopy|front|pcopy|twins)$/.test(spec.kind)) return;
     const c = spec.cast.find((x) => x.copy && !x.rule && x.who !== 'nurul'), p = c && person(c.who); if (!p || p.phase !== 'aboard') return;
@@ -252,7 +254,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     const halt = b.halts[0];
     if (stopAt !== null && Math.abs(b.d - stopAt) < 0.03) { if (p.phase !== 'blocked') { phase(p, 'blocked'); p.v = b.v = 0; gesture(p, null); p.look = 'you'; emit('blocked', { id: p.id, who: p.who }); } }
     else if (stopAt === null || p.phase !== 'blocked') { const stands = halt && b.v === 0 && b.d <= halt.d + 0.012; phase(p, stands ? 'wait' : 'approach'); if (c.balk && b.saw) balk(p, b, stands && halt.at); }
-    if (halt && halt.stands && b.v === 0 && !b.stood && p.phase === 'wait') { b.stood = true; p.look = 'you'; gesture(p, null); emit('stands', { id: p.id, who: p.who }); const own = person(p.who); if (own && vm.t - lastSaid > 0.8) say(own, 'inside.dont', 'in'); }
+    if (halt && halt.stands && b.v === 0 && !b.stood && p.phase === 'wait') { b.stood = true; p.look = 'you'; gesture(p, null); odd('stands'); emit('stands', { id: p.id, who: p.who }); const own = person(p.who); if (own && vm.t - lastSaid > 0.8) say(own, 'inside.dont', 'in'); }
     if (c.copy && !best[p.id]?.sure) consider(p);
   }
   // Somebody comes round the corner running. Neighbours do that. But if they are standing beside you already, the one outside stops, and only looks.
@@ -350,13 +352,13 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
       const want = vm.hush && vm.hush.on ? (vm.button.down !== vm.hush.under ? 0.8 : 1) : (spec.cabin && lit) || (blink && !blink.done) ? 1 : 0; vm.cabinDark = toward(vm.cabinDark, want, H / (want > vm.cabinDark ? L.cabinOff : L.cabinOn));
     }
     if (blink) {
-      const p = person(blink.id); if (!blink.done && vm.cabinDark > 0.98) { blink.done = true; if (p) { p.hidden = blink.hide; if (!blink.hide) p.look = 'you'; } }
+      const p = person(blink.id); if (!blink.done && vm.cabinDark > 0.98) { blink.done = true; if (p) { p.hidden = blink.hide; if (blink.hide) odd('gone'); else p.look = 'you'; } }
       if (blink.done && blink.tell && vm.cabinDark < 0.1 && vm.phase === 'stop' && vm.t - lastSaid > 0.6) { const q = person(blink.tell); blink.tell = null; for (const o of vm.people) if (o !== p && o.phase === 'aboard' && !o.look) o.look = 'you'; if (q && p) say(q, 'inside.left', 'in', p.who); }
     }
     vm.worn = s.lies || 0;                                         // every lie costs a tube, until morning
     // Somebody is behind you, in the door glass. She is only there for part of each floor, and never seen to move: only nearer the next time
     const leg = legs && vm.phase === 'travel' ? s.stop - (night === 1 ? 1 : 0) : 0, u = vm.travel, there = leg > 0 && !vm.scare && !vm.hush && !legs.taken && !s.omen ? clamp((u - 0.08) / 0.16) * (1 - clamp((u - 0.88) / 0.08)) : 0;
-    if (vm.behind.a === 0) vm.behind.k = clamp((leg - 1) / (night === 1 ? 3 : 4)); vm.behind.a = toward(vm.behind.a, there, H / (there > vm.behind.a ? 0.8 : 0.3));
+    if (vm.behind.a === 0) vm.behind.k = clamp((leg - 1) / (night === 1 ? 3 : 4)); vm.behind.a = toward(vm.behind.a, there, H / (there > vm.behind.a ? 0.8 : 0.3)); if (vm.behind.a > 0.9) odd('glass');
     if (vm.phase !== 'stop') vm.dip = Math.max(0, vm.dip - H * 1.6);
     const want = !s.omen ? 0 : legs && legs.taken ? 1 : A.rest; vm.omen = toward(vm.omen, want, H / (want > vm.omen ? (legs && legs.taken ? 1.2 : A.rise) : A.fade));
     const base = U.night[Math.min(night, U.night.length) - 1] + U.down * clamp((s.stop + vm.travel) / 6); vm.unease = vm.phase === 'level1' ? toward(vm.unease, base * U.deck, H * 0.2) : clamp(base);
@@ -445,9 +447,9 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function travel() {
     const L = legs;
     if (!L.off && vm.phaseT >= L.rest) { L.off = true; vm.people = vm.people.filter((p) => p.phase !== 'gone'); vm.ghost = null; vm.petals = false; vm.dark = false; emit('travel_start', { from: L.from, to: vm.nextStorey }); if (night === 1 && s.stop === 1) teach('rule'); const g = person('goh'); if (g && !L.x && !L.feed && (night === 1 ? s.stop === 0 : s.stop === 4 && (s.seed + night) % 3 === 0)) L.way = g; }
-    if (L.way && vm.travel > 0.22 && L.way.phase === 'aboard') { const g = L.way; L.way = null; g.look = 'nobody'; gesture(g, 'make_way'); }      // she moves over for somebody. There is nobody there
+    if (L.way && vm.travel > 0.22 && L.way.phase === 'aboard') { const g = L.way; L.way = null; g.look = 'nobody'; gesture(g, 'make_way'); odd('way'); }      // she moves over for somebody. There is nobody there
     if (L.scare && vm.phaseT >= L.scare.at) { const c = L.scare; L.scare = null; frighten(c.kind, c.who, undefined, c.mode); }
-    if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) emit('feed', { kind: L.feed.kind }); L.feed.on = on; vm.feed = L.feed; }
+    if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) { odd('cctv'); emit('feed', { kind: L.feed.kind }); } L.feed.on = on; vm.feed = L.feed; }
     if (L.off && L.x && meanwhile(L.x)) return;
     if (vm.phaseT > L.rest) L.u += H / L.len; if (L.x && !L.x.done) L.u = Math.min(L.u, L.x.kind === 'hush' ? BETWEEN.hush.cap : 0.8);
     if (L.lines.length) L.u = Math.min(L.u, L.x ? 0.9 : 1);
@@ -492,7 +494,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     arrive();
     const saved = s.aboard.slice(), missed = Object.keys(s.truth).filter((w) => !saved.includes(w)), perfect = !missed.length, L = T.level1;
     const line = ['rajan', 'nurul', 'sim', 'goh'].filter((w) => saved.includes(w));                                    // Mdm Goh is always the last to leave
-    vm.end = { saved, missed, perfect, told: s.told ?? null, t: 0, order: line.map((id, i) => ({ id, at: L.firstOut + i * L.between })), scares: s.scare.met };
+    vm.end = { saved, missed, perfect, told: s.told ?? null, t: 0, order: line.map((id, i) => ({ id, at: L.firstOut + i * L.between })), scares: s.scare.met, odd: (s.odd || []).slice() };
     vm.end.len = line.length ? vm.end.order[line.length - 1].at + L.tail + (perfect ? 0.8 : 0) : L.none;
     // Everybody home, the truth told, and one more person wants the lift
     if (night === 5 && perfect && s.told) { vm.end.you = { at: vm.end.order[line.length - 1].at + L.holdAfter + 3.2 }; vm.end.len = vm.end.you.at + L.you; }
