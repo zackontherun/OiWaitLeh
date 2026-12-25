@@ -137,8 +137,8 @@ const NEXT = {                                                   // what you not
   none: ['On the stairs, four people. Then five.'],
 };
 // the quiet things, counted. One of them is given away, and it is not the same one next time
-const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
-const HINT = { glass: 'One was in the door glass.', cctv: 'One was only on the CCTV.', way: 'Somebody moved over for nobody.', gone: 'Somebody left, but not their things.', stands: 'Somebody ran for the lift, and then only stood there.' };
+const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const HINT = { stays: 'Everybody had left. The CCTV still showed them.', glass: 'One was in the door glass.', cctv: 'One was only on the CCTV.', way: 'Somebody moved over for nobody.', gone: 'Somebody left, but not their things.', stands: 'Somebody ran for the lift, and then only stood there.' };
 export function oddCopy(end, plays = 1) {
   const o = (end && end.odd) || [], n = o.length; if (!n) return '';
   return n === 1 ? `One quiet thing was wrong tonight. ${HINT[o[0]].replace(/^One was/, 'It was')}` : `${NUMBER[n]} quiet things were wrong tonight. ${HINT[o[Math.max(0, plays - 1) % n]]} Did you see the other${n > 2 ? 's' : ''}?`;

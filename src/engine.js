@@ -19,7 +19,7 @@ export const TUNING = {
     open: 0.9, close: 1.6, entry: 0.45,
     grace: 2.4, graceFirst: 4.5, graceRead: 3.4,      // graceRead: stops where something inside the cabin has to be noticed too
     afterCancel: 1.2, afterLast: 0.9, graceEmpty: 0.9, graceStands: 6.4, // the call that came in; nobody left to wait for; nobody at all
-    sensor: 0.42, sensorFor: 0.6,                     // below entry, the leaves wait for the heel of whoever just stepped in
+    sensor: 0.42, sensorFor: 1.35,                    // below entry, the leaves wait for the heel of whoever just stepped in, and for what they pull behind them
     wide: 0.8,                                        // somebody shut out steps up again only when the leaves are this far apart
     buzzer: 5,
   },
@@ -404,7 +404,8 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   function watchful(crowd) {
     if (legs.x || legs.scare || legs.taken || s.omen || vm.stop > 5 || (night === 1 && vm.stop < 1)) return null;
     const n = Math.imul((s.seed | 0) + night * 131 + vm.stop * 7919, 2654435761) >>> 16, some = crowd.filter((p) => p.tIn > 4); if (s.feeds && n % 5 > 2) return null;
-    const kinds = ['turn', 'behind', 'double', 'gone'].filter((k) => k !== s.fed && (k !== 'gone' || some.length)); s.feeds = (s.feeds || 0) + 1; s.fed = kinds[(n >> 3) % kinds.length]; return { kind: s.fed, who: some.length ? some[n % some.length].id : null, on: false };
+    // stare: they all look up at the camera, and not one of them says why
+    const kinds = ['turn', 'behind', 'double', 'gone', 'stare'].filter((k) => k !== s.fed && (k !== 'gone' || some.length) && (k !== 'stare' || some.length > 1)); s.feeds = (s.feeds || 0) + 1; s.fed = kinds[(n >> 3) % kinds.length]; return { kind: s.fed, who: some.length ? some[n % some.length].id : null, on: false };
   }
   // Between floors. Returns true if it ended the night.
   function meanwhile(x) {
@@ -449,7 +450,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     if (!L.off && vm.phaseT >= L.rest) { L.off = true; vm.people = vm.people.filter((p) => p.phase !== 'gone'); vm.ghost = null; vm.petals = false; vm.dark = false; emit('travel_start', { from: L.from, to: vm.nextStorey }); if (night === 1 && s.stop === 1) teach('rule'); const g = person('goh'); if (g && !L.x && !L.feed && (night === 1 ? s.stop === 0 : s.stop === 4 && (s.seed + night) % 3 === 0)) L.way = g; }
     if (L.way && vm.travel > 0.22 && L.way.phase === 'aboard') { const g = L.way; L.way = null; g.look = 'nobody'; gesture(g, 'make_way'); odd('way'); }      // she moves over for somebody. There is nobody there
     if (L.scare && vm.phaseT >= L.scare.at) { const c = L.scare; L.scare = null; frighten(c.kind, c.who, undefined, c.mode); }
-    if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) { odd('cctv'); emit('feed', { kind: L.feed.kind }); } L.feed.on = on; vm.feed = L.feed; }
+    if (L.feed) { const on = vm.travel > 0.14 && vm.travel < 0.80; if (on && !L.feed.on) { odd('cctv'); emit('feed', { kind: L.feed.kind }); } if (L.feed.kind === 'stare' && on !== L.feed.on) for (const p of vm.people) if (p.phase === 'aboard' && (on ? !p.look : p.look === 'camera')) p.look = on ? 'camera' : null; L.feed.on = on; vm.feed = L.feed; }
     if (L.off && L.x && meanwhile(L.x)) return;
     if (vm.phaseT > L.rest) L.u += H / L.len; if (L.x && !L.x.done) L.u = Math.min(L.u, L.x.kind === 'hush' ? BETWEEN.hush.cap : 0.8);
     if (L.lines.length) L.u = Math.min(L.u, L.x ? 0.9 : 1);
@@ -498,6 +499,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
     vm.end.len = line.length ? vm.end.order[line.length - 1].at + L.tail + (perfect ? 0.8 : 0) : L.none;
     // Everybody home, the truth told, and one more person wants the lift
     if (night === 5 && perfect && s.told) { vm.end.you = { at: vm.end.order[line.length - 1].at + L.holdAfter + 3.2 }; vm.end.len = vm.end.you.at + L.you; }
+    if (perfect && night > 1 && !vm.end.you && (s.seed + night) % 3 === 0) { vm.end.stays = true; vm.end.odd.push('stays'); }      // they walk out. On the CCTV nobody has moved
     to('level1'); emit('travel_stop', { coming: [] }); emit('level1', { saved, missed, perfect });
   }
   function level1Step() {

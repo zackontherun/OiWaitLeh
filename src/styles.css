@@ -190,3 +190,6 @@ p.corner.left { line-height: 1.3; top: calc(var(--sat) + 19px); max-width: min(2
 /* a short phone: the notice and the names both fit above the button, whatever has to be left unsaid */
 @media (max-height: 700px) { .board li:not(.gap) small, .notice .then:has(+ .odd) { display: none; } }
 @media (max-height: 600px) { .notice .board { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; } }
+/* instructions during a ride sit on the same dark strip as the captions, so the floor and the steel never eat them */
+[data-screen=ride] .cue span { width: fit-content; margin: 0 auto; background: rgba(0, 0, 0, .5); box-shadow: 0 0 0 5px rgba(0, 0, 0, .5); border-radius: 1px; } [data-screen=ride] .cue span:empty { display: none; } [data-screen=ride] .cue .two:not(:empty) { margin-top: 0; }
+.beside[data-screen=ride] .cue span { margin: 0; } [data-screen=ride] .cue.faint.on { opacity: .85; }

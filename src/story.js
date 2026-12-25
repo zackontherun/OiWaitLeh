@@ -1,6 +1,6 @@
 // The story, in the order it comes out. Nobody explains it; it is on the notice board, in the intercom, and in what four tired people let slip.
 //
-//   31 December last year, 12.43 am. You were tired. Four neighbours called "Wait ah". You saw them, and you pressed the close button.
+//   31 December last year, 12.43 am. It was raining, and you were in your yellow raincoat. You are still in it. You were tired. Four neighbours called "Wait ah". You saw them, and you pressed the close button.
 //   So they took the other lift. Lift B fell from the 13th storey. You heard it go past.
 //   Mdm Goh was bringing porridge to a daughter who still waits up. Mr Rajan was carrying the brake that Lift B needed. He had gone to Block 46 first, and was one hour late.
 //   Uncle Sim had signed the paper that said Lift B was safe. Nurul held its door open for the other three.
@@ -55,7 +55,7 @@ export const overCopy = 'Don’t talk about it.';
 // What you find on the way to your own door.
 export const FOUND = [
   'On the notice board: “Lift B fell on 31 December. Our condolences.” Four photographs. You have just said good night to them.',
-  'Somebody has slid a newspaper under your door. “Four die in HDB lift. Fifth resident took the other lift.”',
+  'Somebody has slid a newspaper under your door. “Four die in HDB lift on rainy night. Neighbour in yellow raincoat took the other lift.”',
   'There is a letter with your name on it. They have watched the camera in Lift A. They want to know who that is, in the yellow raincoat.',
   'Your phone says 12.43. It said 12.43 when you left the house. It has been saying it for a year.',
 ];

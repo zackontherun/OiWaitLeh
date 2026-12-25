@@ -1,5 +1,5 @@
 // The lift's own camera, on a small screen beside the indicator. It looks back from over the doors: at your neighbours, and at whoever is holding the button.
-// Nearly always it tells the truth. What it adds between floors is never a clue and never costs you anything. Drawn small, and only about nine times a second.
+// Nearly always it tells the truth. What it adds between floors is never a clue and never costs you anything. Drawn small, and only about fifteen times a second.
 import * as THREE from 'three';
 import { makeYou, makePale } from '../characters/you.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -24,7 +24,8 @@ export function createCctv(R, setS) {
     update(vm, dt, { people, show, k, still, slow, wave = 0, t }) {
       box.visible = show; if (!show) return; const feed = vm.feed || null, kind = feed && feed.on ? feed.kind : ''; U.uTime.value = still ? 0 : t % 60; if (kind !== was) { was = kind; snow = still ? 0 : 1; } snow = Math.max(0, snow - dt * 2.6); U.uSnow.value = Math.max(snow, .85 * clamp((vm.cabinDark || 0) - .5) * 2 * (still ? .3 : 1)); U.uOn.value = .74 + .16 * clamp(k);
       const e = .22 + .78 * clamp(k * 1.5); shellM.color.setRGB(.012 * e, .014 * e, .013 * e); lipM.color.setRGB(.05 * e, .06 * e, .055 * e); lampM.color.setRGB(still || t % 1.6 < 1.1 ? .9 : .12, .02, .01);
-      arm += ((vm.button.down ? 1 : 0) - arm) * (1 - Math.exp(-14 * dt)); turn += ((kind === 'turn' ? 1 : 0) - turn) * (1 - Math.exp(-3 * dt)); wait -= dt; if (wait > 0 && dt > 0) return; wait = slow ? .28 : .11;
+      arm += ((vm.button.down ? 1 : 0) - arm) * (1 - Math.exp(-14 * dt)); turn += ((kind === 'turn' ? 1 : 0) - turn) * (1 - Math.exp(-3 * dt)); wait -= dt; if (wait > 0 && dt > 0) return; if (vm.end && vm.end.stays) return;      // the last picture, with everybody still in it
+      wait = slow ? .125 : .066;
       you.group.position.set(.10, 0, 1.95);
       you.group.rotation.y = Math.PI;                               // 'turn': it puts its hand up, and yours is on the button
       { const w = Math.max(wave, turn); you.set({ reach: arm * (1 - w), wave: w, t }); };

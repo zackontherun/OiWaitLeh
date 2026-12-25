@@ -7,6 +7,7 @@
 | Clothes, hair, belongings, all textures, all movement | made for this game in code | ours |
 | Pontianak and Hantu Tinggi | figures from Southeast Asian folklore; these versions are made for this game | ours |
 | Three recorded screams, mixed into the runs | OpenGameArt pack "Female screams": `Girl_Scream` by tcrocker68 (freesound 235592), a scream by pushkin (241591), `WomanScream` by Archeos (261419) | CC0 1.0, free for commercial use |
+| Lift motor, doors, trolley wheels, the block at night, the thing on the roof, the running at the end | made with OpenAI Sound for this project and supplied by its owner, then filtered and mixed by `tools-audio/foley.py` (`tools-audio/generated/`) | OpenAI's terms give the person who made it the output; it may not be unique, and must not be described as recorded by a human |
 | Every other sound | synthesised by the scripts in `tools-audio/`; since 3.4.0 the screams and one breath use the recordings listed below | ours |
 | Lettering of the title | drawn in code | ours |
 | Text face | Overpass, Red Hat | SIL Open Font License 1.1 (`assets/fonts/OFL-Overpass.txt`) |
@@ -32,3 +33,6 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 
 ## New in 3.5.0
 - The CCTV screen and the raincoat: drawn in code, ours.
+
+## New in 3.10.0
+- Six machine-generated sounds (OpenAI Sound), in `tools-audio/generated/`. See the table.

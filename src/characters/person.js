@@ -101,7 +101,7 @@ export function makePerson(THREE, kit, things, who, id) {
     }
   }
   function lookAt(p, vm, other) {
-    if (p.look === 'you') return v3.set(PLAN.camera.x, 1.46, 4.4); if (p.look === 'behind') return v3.set(PLAN.camera.x + .55, 1.72, 7.4); if (p.look === 'nobody') return v3.set(.12, 1.60, .62); if (p.look === 'up') return v3.set(PLAN.camera.x * .5, 3.6, 1.6); if (p.look === 'door') return v3.set(0, 1.45, -1.2);
+    if (p.look === 'you') return v3.set(PLAN.camera.x, 1.46, 4.4); if (p.look === 'behind') return v3.set(PLAN.camera.x + .55, 1.72, 7.4); if (p.look === 'nobody') return v3.set(.12, 1.60, .62); if (p.look === 'camera') return v3.set(-.65, 2.42, .1); if (p.look === 'up') return v3.set(PLAN.camera.x * .5, 3.6, 1.6); if (p.look === 'door') return v3.set(0, 1.45, -1.2);
     if (p.look && other) { const h = other(p.look); if (h) return v3.copy(h); }
     if (p.phase === 'approach' || p.phase === 'wait') return null; if (p.phase === 'blocked') return v3.set(0, 1.46, 4.4); return null;
   }

@@ -17,10 +17,10 @@ const FEET = {                                                       // stride a
 const COUNT = { knock: 4, drop: 3, pot: 2, slip: 5, shoe: 5, sandal: 5, run: 5, floor: 3, sill: 3, relay: 3, tick: 3, meet: 2, tink: 2, carton: 2, bag: 4, ice: 3, drip: 6, 'd:joint': 5, 'd:nail': 5, 'd:brush': 2 };
 // What the rest of the block is doing, floor by floor: dB, pan. Silence is a choice too (13).
 const BLOCK = {
-  19: { road: [-31, .5], drain: [-31, -.5], drips: 1.3 }, 16: { tv: [-25, .6], road: [-35, .4], drips: 2.6 }, 13: { drips: 3.4 },
-  10: { tv: [-22, -.6], drain: [-34, .5], drips: 2.2, gate: 1.5 }, 7: { road: [-27, .5], drain: [-33, -.5], drips: 1.6 }, 4: { road: [-25, .4], night: [-37, .6], drips: 1.1 }, 1: {},
+  19: { road: [-31, .5], drain: [-31, -.5], drips: 1.3 }, 16: { tv: [-31, .6], road: [-35, .4], drips: 2.6 }, 13: { drips: 3.4 },
+  10: { tv: [-28, -.6], drain: [-34, .5], drips: 2.2, gate: 1.5 }, 7: { road: [-27, .5], drain: [-33, -.5], drips: 1.6 }, 4: { road: [-25, .4], night: [-37, .6], drips: 1.1 }, 1: {},
 };
-const FLOORS = [19, 16, 13, 10, 7, 4], FRIGHT = -9;                      // FRIGHT: how loud the loud ones are, before the limiter
+const FLOORS = [19, 16, 13, 10, 7, 4], FRIGHT = -18;                     // FRIGHT: how loud the loud ones are, before the limiter
 
 export function createAudio(assets, opt = {}) {
   let ctx = opt.ctx || null, bank = null, bus = null, loops = {}, muted = false, ducked = false, sleeping = 0;
@@ -49,7 +49,8 @@ export function createAudio(assets, opt = {}) {
     if (opt.after) await opt.after;                              // the picture first: a phone on a slow line has one pipe
     const block = await load('map.json', [['one', 'one', ''], ['loop', 'loop', 'loop:'], ['ir', 'ir', 'ir:']]);
     const others = await load('dead.json', [['dead', 'one', 'd:'], ['face', 'one', 'f:'], ['low', 'loop', 'loop:']]).then(async (o) => ({ ...o, ...await load('maul.json', [['maul', 'one', 'm:']]) })).catch((e) => { console.warn('the dead are quiet: ' + e.message); return {}; });      // the lift works without them
-    bank = { ...block, ...others }; if (ctx) build();
+    const foley = await load('foley.json', [['foleyloop', 'loop', 'loop:'], ['foley', 'one', 'o:']]).catch((e) => { console.warn('the old lift is running: ' + e.message); return {}; });      // heavier machinery, over the same names
+    bank = { ...block, ...others, ...foley }; if (ctx) build();
     load('voice.json', [['voice', 'talk', 'v:']]).then((v) => Object.assign(bank, v)).catch((e) => console.warn('nobody is speaking: ' + e.message));      // last, and never waited for
   })().catch((e) => { console.warn('sound is off: ' + e.message); });
 
@@ -116,7 +117,7 @@ export function createAudio(assets, opt = {}) {
     else if (p.phase === 'leaving') { const go = p.pT - k.pT; if (go > 0 && go < 0.5 && p.gesture !== 'hold_door' && p.gesture !== 'look_back' && !k.stopped) step = p.v * go; else if (p.gesture) k.stopped = true; if (k.away > 8) step = 0; k.away += step; x = slot.x * clamp(1 - k.away); z = slot.z - k.away; }
     else { x = slot.x; z = slot.z; }
     if (still && p.phase !== 'approach') step = 0;
-    if (dt <= 0 || step > 0.5) step = 0;
+    if (dt <= 0 || step > 0.5 || (p.id === 'you' && bank['o:chase'])) step = 0;                     // the last one has a run of their own, and no bag
     k.d = p.d; k.pT = p.pT; k.phase = p.phase; const v = dt > 0 ? step / dt : 0, stairs = p.path === 'stairs' && !inside && p.phase !== 'leaving', treads = stairs && p.d > STAIR[0] && p.d < STAIR[1];
     const hidden = !inside && p.phase !== 'leaving' && (stairs ? p.d > 5.35 : p.d > 5.1), far = Math.hypot(x, z - 2.2, y), cabin = inside || (p.phase === 'leaving' && k.away < slot.z);
     // the way there: near is dry and bright, round the corner is only its echo
@@ -181,7 +182,7 @@ export function createAudio(assets, opt = {}) {
         if (e.state === 'ring') { car('relay', -12, { p: .16 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .1 }); car('buzzer', -20, { p: .16, wander: 0, len: .22, at: .42 }); }
         if (e.state === 'ask') e.key === 'name' ? hit('v:' + askCopy(e).text, -2, { to: bus.near, p: -.8, wander: 0 }) : line(askCopy(e).text); if (e.state === 'more') { quieter(.05, 1.8); hit('v:' + moreCopy(e), -2, { to: bus.near, p: .8, wander: 0 }); } if (e.state === 'answer') { car('relay', -14, { p: .16 }); line(replyCopy(e)); if (!e.right) quieter(0.12, 1.6); } break;
       }
-      case 'you': motor = false; quieter(.12, 12); hit('v:Oi! Wait leh!', -3, { to: bus.door, p: 0, wander: 0, wet: [[bus.inDeck, .3]] }); break;
+      case 'you': motor = false; quieter(.12, 12); hit('v:Oi! Wait leh!', -3, { to: bus.door, p: 0, wander: 0, wet: [[bus.inDeck, .3]] }); hit('o:chase', soften ? -13 : -8, { to: bus.door, at: .68, p: .12, wander: 0, rate: .92, len: 2.7, wet: [[bus.inDeck, .24]] }); break;      // feet, from the first step to the sill
       case 'button': hit('btn_down', -6, { to: bus.near, p: 0, wander: 0 }); break;
       case 'feed': car('relay', -25, { p: -.5 }); break;
       case 'trick': if (e.state === 'home') { car('stopend', -9); quieter(.15, 3.2); } if (e.state === 'still') car('relay', -10); break;
