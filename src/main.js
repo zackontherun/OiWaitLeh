@@ -70,7 +70,7 @@ function handle(e) {
   if (e.type === 'call') {                                         // the intercom: a question for the thumb, then whatever it thinks of the answer
     if (e.state === 'ask') { const a = N.askCopy(e); ui.ask(a.text, a.how); }
     if (e.state === 'answer') { ui.ask(null); if (e.key !== 'name' || e.right) ui.caption({ id: 'intercom', name: N.VOICE, text: N.replyCopy(e), place: 'in', dur: 2.4 }); else ui.caption({ id: 'hush', text: N.replyCopy(e), place: 'out', dur: 1.6 }); }
-    if (e.state === 'answer' && !e.right) ui.caption({ id: 'worn', name: ' ', text: N.wornCopy, place: 'in', dur: 3 });
+    if (e.state === 'answer' && !e.right) ui.caption({ id: 'worn', name: ' ', text: N.wornCopy(e), place: 'in', dur: 3 });
     if (e.state === 'more') ui.caption({ id: 'hush', text: N.moreCopy(e), place: 'out', dur: 1.8 });
   }
   if (e.type === 'trick') ui.trick(e.state === 'over' ? null : N.trickCopy[e.state](e), plan.ride);

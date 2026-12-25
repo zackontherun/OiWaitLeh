@@ -311,7 +311,7 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   // ---- after you have said no -------------------------------------------------------------------------------------------------
   function frighten(kind, who, dur = T.scare[kind].dur, mode = null) {      // a slam comes one of two ways: 'gap', through the doors, or 'inside', where it already is
     if (kind === 'slam') { mode ||= 'gap'; }
-    const at = kind === 'glass' ? 2.2 + 0.35 * ((night * 2 + s.stop) % 4) : kind !== 'slam' ? 0 : mode === 'inside' ? 3.4 + 0.4 * ((s.scare.slams * 3 + night * 5 + s.stop * 3) % 4) : T.scare.gap; if (mode === 'inside') dur = at + 1.5;                // at: when it moves. Never the same wait twice running
+    const at = kind === 'glass' ? 2.2 + 0.35 * ((night * 2 + s.stop) % 4) : kind !== 'slam' ? 0 : mode === 'inside' ? 3.4 + 0.4 * ((s.scare.slams * 3 + night * 5 + s.stop * 3) % 4) : T.scare.gap; if (kind === 'slam' && mode === 'inside') dur = at + 1.5;                // at: when it moves. Never the same wait twice running
     vm.scare = { kind, who, mode, at, t: 0, dur, side: who === 'tall' ? -1 : SLOTS[who] ? (SLOTS[who].x > 0 ? -1 : 1) : 1, level: T.scare[kind].level };     // the glass on the side its original does not hide
     if (kind !== 'slam' || s.scare.last !== 'follow') s.scare.met++; s.scare.last = kind; if (T.scare[kind].level === 3) s.scare.slams++; if (kind === 'roof') for (const p of inside()) p.look = 'up'; if (kind === 'follow') s.scare.big = true;
     emit('scare', { kind, who, level: vm.scare.level });
@@ -408,20 +408,20 @@ export function createRide({ ride = 1, seed = 1, relaxed = false, from = null, l
   }
   // Between floors. Returns true if it ended the night.
   function meanwhile(x) {
-    const B = BETWEEN, slowly = relaxed ? T.relaxed : 1, t = (x.t += H), at = (y) => t - H < y && t >= y, down = vm.button.down; if (x.done) return false;
+    const B = BETWEEN, slowly = relaxed ? T.relaxed : 1, room = B.window * slowly * (night === 1 ? B.firstCall : 1), t = (x.t += H), at = (y) => t - H < y && t >= y, down = vm.button.down; if (x.done) return false;
     if (x.kind === 'call') {
       if (at(B.ring)) { vm.call = { key: x.key, about: x.about, n: x.n, state: 'ring', k: 0, left: 1 }; emit('call', { state: 'ring', key: x.key }); for (const p of vm.people) p.look = 'door'; }
       if (at(B.ask)) { x.fresh = !down; x.from = B.ask; vm.call.stale = down; vm.call.state = 'ask'; emit('call', { state: 'ask', key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = 'you'; }      // they all want to know what you will say
       if (vm.call && vm.call.state === 'ask') {
         if (!down || t > B.ask + B.lift) x.fresh = true; if (!x.fresh) x.from = t; vm.call.stale = !x.fresh; x.held = down && x.fresh ? x.held + H : 0; vm.button.lit = true;                 // a thumb left on from before is not an answer. The question waits for it to lift, up to a point
-        const end = x.from + B.window * slowly; vm.call.k = clamp(x.held / B.yes); vm.call.left = clamp((end - t) / (B.window * slowly));
+        const end = x.from + room; vm.call.k = clamp(x.held / B.yes); vm.call.left = clamp((end - t) / room);
         if (x.held >= B.yes || (t >= end && !x.held)) {
           const yes = x.held >= B.yes, right = x.truth === null || yes === x.truth; vm.call.state = yes ? 'yes' : 'no'; vm.button.lit = false; x.end = t + B.reply; x.wrong = !right; if (x.key === 'count' && yes && right) { x.more = x.end - 0.1; x.end += B.more; }
           if (x.key === 'confess') s.told = yes; emit('call', { state: 'answer', yes, right, key: x.key, about: x.about, n: x.n, night }); for (const p of vm.people) p.look = right ? null : 'you';
         }
       }
       if (x.more && at(x.more)) { emit('call', { state: 'more', key: x.key, n: x.n, night }); for (const p of vm.people) p.look = 'door'; }
-      if (x.end && x.wrong && t >= x.end - 0.9 && !x.hit) { x.hit = true; s.lied = true; x.end = t + T.scare.slam.inside + 0.4; s.lies = (s.lies || 0) + 1; frighten(s.scare.slams || night === 1 ? 'extra' : 'slam', x.about || s.aboard[s.aboard.length - 1], undefined, 'inside'); }      // you lied about somebody. Here is somebody
+      if (x.end && x.wrong && t >= x.end - 0.9 && !x.hit) { x.hit = true; s.lied = true; s.lies = (s.lies || 0) + 1; frighten(s.scare.slams || night === 1 ? 'extra' : 'slam', x.about || s.aboard[s.aboard.length - 1], undefined, 'inside'); x.end = t + vm.scare.dur + 0.4; }      // you lied about somebody. Here is somebody
       if (x.end && t >= x.end) { x.done = true; vm.call = null; L_after(); }
       return false;
     }
