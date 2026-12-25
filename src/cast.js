@@ -17,4 +17,6 @@ const RULES = { 1: [], 2: ['list'], 3: ['thirteen'], 4: ['red'], 5: ['unit'] }, 
 export const rulesFor = (night) => RULES[night] || MIXED[(night - 6) % MIXED.length];
 // the one who is not on the list: whoever else that place belongs to. Only one a night, so that only one more has to be kept in memory
 export function guestFor(night) { if (!rulesFor(night).includes('list')) return null; const seat = night === 2 ? 'goh' : SEATS[(night * 3) % 4], now = castFor(night)[seat]; return { seat, person: now === seat ? LIVING[seat] : seat }; }
+// whose face somebody has. A place takes tonight's face, but whoever is not on the list (`as`) brings their own: the photographs on the notice are the only way to tell
+export const faceOf = (seats, who, as = null) => as || seats[who] || who;
 export const seatOf = (who) => SEATS.find((w) => w === who || LIVING[w] === who) || 'goh';

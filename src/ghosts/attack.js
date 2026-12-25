@@ -10,12 +10,12 @@ export const ROOF = [.7, 1.65, 2.6, 3.55, 5.0, 5.35, 5.7];                    //
 const HER = new Set(['pontianak', 'alone', 'tall']);
 
 export function createAttack({ THREE, people }) {
-  const to = new THREE.Vector3(), out = REST(); let who = null, cam = 6, lens = { x: 0, y: 0 };
+  const to = new THREE.Vector3(), out = REST(); let who = null, own = null, cam = 6, lens = { x: 0, y: 0 };
   const away = () => { if (who) { const p = people.pose(who, null); if (p) p.uniforms.uPane.value = 0; who = null; } };
   const halo = (p, h) => { const H = p.uniforms.uHalo.value; h ? H.set(h.x, h.y, h.z, h.r) : H.set(0, 0, 0, 0); };
   // stand them so that the head is exactly there, whatever the body has to do about it
   function put(name, x, y, z, o) {
-    if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true }); if (!p) return false;
+    if (who && who !== name) away(); who = name; const p = people.pose(name, { x, z, face: o.face || 0, item: { x: x + .12, z: z + .05 }, mine: true, as: own === name ? own : null }); if (!p) return false;
     if (name === 'her' && !p.long) p.group.traverse((m) => { if (m.isMesh && !p.long && m.geometry === p.kit.hair) { p.long = longHair(THREE, p.kit.hair, p.uniforms.uPane); m.material = m.material.clone(); m.material.visible = false; m.castShadow = false; m.add(p.long); } });
     p.p.wrong = o.wrong; p.p.shape = o.shape ?? 1; p.p.mouth = o.mouth; p.p.slack = o.reach ? 0 : 1; p.p.reach = o.reach || 0; p.p.shake = o.shake || 0; p.p.gape = o.gape || 0; p.p.look = 'you'; p.vm.cabinDark = o.dim ?? .4; p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ'); p.update(p.p, p.vm, 1 / 60, {}, () => null); p.group.rotation.set(o.pitch || 0, o.face || 0, o.tilt || 0, 'YXZ');
     p.group.scale.setScalar(o.scale || 1); p.group.updateMatrixWorld(true); p.eyes(to); p.group.position.x += x - to.x; p.group.position.y += y - to.y; p.group.position.z += z - to.z; p.thing.root.visible = false; if (p.kit.bare) { if (!p.lip) p.group.traverse((m) => { if (m.isMesh && m.geometry === p.kit.hair) p.lip = m; }); if (p.lip) p.lip.geometry = o.wrong > .5 ? p.kit.bare : p.kit.hair; } halo(p, o.halo || (name === 'her' && !o.pane ? { x, y: y - .04, z, r: .46 } : null));      // of her, only hair and a face come out of the dark. Never what she is wearing
@@ -34,7 +34,7 @@ export function createAttack({ THREE, people }) {
   }
   return { get out() { return out; }, update(vm, dt, { still = false, soft = false, view = null } = {}) {
     Object.assign(out, REST()); if (view) { cam = view.z; lens = view; } const s = vm.scare, l = vm.phase === 'loss' ? vm.loss : null, gentle = still || soft;
-    if (l) {
+    own = (l && l.as) || null; if (l) {
       const copy = !l.cause || l.cause === 'copy', at = copy ? RUSH.copy : RUSH.ghost, t = l.t - at, name = HER.has(l.who) || HER.has(l.cause) ? 'her' : l.as || l.who, side = l.t && (l.who || '').length % 2 ? 1 : -1;
       if (t < -1.35 || t > RUSH.hold + .02) return away(), out;
       const wait = ease(clamp((t + 1.05) / .7)), from = { x: side * .10, y: copy ? 1.40 : 1.44, z: 3.3 };

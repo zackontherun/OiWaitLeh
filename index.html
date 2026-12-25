@@ -14,7 +14,8 @@
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
-<div id="ui"></div>
+<div id="ui"><p id="early" style="position:fixed;inset:45% 24px auto;text-align:center;color:#f1ede1;font:18px sans-serif">The lift is coming.</p></div>
+<script>addEventListener("error",function(e){var p=document.getElementById("early");if(p&&e.target&&e.target.tagName==="SCRIPT")p.innerHTML='The connection dropped.<br><br><a href="" style="color:inherit">Try again</a>'},true)</script>
 <!--JS-->
 </body>
 </html>

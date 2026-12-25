@@ -295,7 +295,7 @@ export function createUI(root, H) {
 
   function names() {                                             // the same name twice is all that needs saying
     evNames.textContent = ''; evNames._ = null; const at = data.at, ids = (data.focus || []).filter((id) => id && NAMES[String(id).replace('~', '')]); if (!at) return;
-    evNames._ = ids.map((id) => { const n = el('span', '', evNames); el('u', '', n, NAMES[String(id).replace('~', '')]); return { id, n }; });
+    evNames._ = ids.map((id) => { const n = el('span', '', evNames); el('u', '', n, (id === ids[0] && data.called) || NAMES[String(id).replace('~', '')]); return { id, n }; });
   }
   function ending() {
     const c = data.copy || {}, saved = home(), left = gone();

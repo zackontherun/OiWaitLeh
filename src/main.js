@@ -16,11 +16,18 @@ const canvas = document.getElementById('view'), root = document.getElementById('
 // ---- assets -------------------------------------------------------------------------------------------------------
 const mime = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+// a phone in a lift loses its signal. Ask again a few times before giving up, and then say what it was
+async function fetched(url) {
+  for (let n = 0; ; n++) {
+    try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.blob(); }
+    catch (e) { if (n === 4) throw Object.assign(e, { line: true }); await new Promise((ok) => setTimeout(ok, 500 * 2 ** n)); }
+  }
+}
 async function assets(name) {
   const ext = name.split('.').pop(), packed = window.__A && window.__A[name];
   let blob;
   if (packed) { blob = new Blob([b64(packed)], { type: mime[ext] || '' }); if (ext === 'bin') blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob(); }
-  else { const r = await fetch('./assets/' + name); if (!r.ok) throw new Error('missing asset ' + name); blob = await r.blob(); }
+  else blob = await fetched('./assets/' + name);
   if (mime[ext]) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); URL.revokeObjectURL(im.src); return im; }
   if (ext === 'json') return JSON.parse(await blob.text());
   return blob.arrayBuffer();
@@ -51,7 +58,7 @@ const H = {
   onNextNight: () => { audio.unlock(); begin(forced || nextNight(ride && ride.vm.end)); },                // the next one, if it is open
   onNight: (n) => { audio.unlock(); begin(startNight(n)); },
   onTitle: () => { audio.duck(false); ride = null; paused = false; stopCheckpoint = null; shot = 'title'; shotT = 0; focus = null; ui.screen('title', { copy: N.titleCopy, save }); },
-  onEvidence: () => { if (!ride || !ride.evidence) return; shot = 'evidence'; shotT = 0; focus = ride.evidence.focus; ui.screen('evidence', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, focus, at: (id) => scene.project(id) }); },
+  onEvidence: () => { if (!ride || !ride.evidence) return; shot = 'evidence'; shotT = 0; focus = ride.evidence.focus; ui.screen('evidence', { loss: ride.vm.loss, copy: N.lossCopy(ride.vm.loss), stop: ride.vm.stop, focus, called: N.nameOf(ride.vm.loss.as), at: (id) => scene.project(id) }); },
   onSettings: (patch) => { Object.assign(set, patch); saveSettings(set); audio.setMute(set.mute); scene.setReduced(!!set.reduced); scene.setSoft?.(!!set.soft); audio.setSoft?.(!!set.soft); },
   getSettings: () => ({ ...set }),
   canTV: !window.__A && self === top && typeof RTCPeerConnection === 'function',
@@ -117,7 +124,7 @@ function resize() {
 }
 const pause = (p) => { if (p && ride) ride.cancel(); paused = p; audio.duck(p); last = performance.now(); };
 
-function failed(e) { console.error(e); if (ui) ui.fatal(); else root.textContent = 'This phone cannot run the lift. Update your browser, or try another phone.'; }
+function failed(e) { console.error(e); if (ui) ui.fatal(e && e.line ? N.LOST_LINE : undefined); else root.textContent = 'This phone cannot run the lift. Update your browser, or try another phone.'; }
 
 (async () => {
   if (q.has('pad')) return (await apart()).pad(q.get('pad'));               // this phone is only the button

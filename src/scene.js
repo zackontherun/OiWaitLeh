@@ -25,7 +25,7 @@ export async function createScene({ canvas, assets, createPeople, createGhosts, 
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); canvas.addEventListener('webglcontextrestored', () => { lost = false; flags.warm = false; resized = true; });
 
   // ---- pictures
-  const get = async (n) => { try { return await assets('set/' + n); } catch { throw new Error(MISSING); } };
+  const get = async (n) => { try { return await assets('set/' + n); } catch { throw Object.assign(new Error(MISSING), { line: true }); } };
   const load = async (n, linear) => { const t = new THREE.Texture(await get(n + '.webp')); t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   const STO = [19, 16, 13, 10, 7, 4], P = {}, jobs = []; const want = (k, n, lin) => jobs.push(load(n, lin).then((t) => { P[k] = t; }));

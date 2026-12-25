@@ -159,3 +159,8 @@ export function shareCopy(end, night = 1) {
   const o = ((end && end.odd) || []).length, dare = o > 1 ? ` ${NUMBER[o]} quiet things were wrong on my ride. See how many you can spot on yours.` : '';
   return `Hold the Lift, night ${x.n}: ${x.name}. ${said}${dare}`;
 }
+
+// ---- when the signal goes -------------------------------------------------------------------------------------------------------------
+export const LOST_LINE = 'The connection dropped. Check your signal, then try again.';
+// the person's own name, whichever place they stand in
+export const nameOf = (who) => NAMES[who] || '';
