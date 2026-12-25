@@ -1,5 +1,5 @@
 // Chooses the words. Same context, same words; and small talk is never said twice in one sitting.
-import { SHUT, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about, FRIEND } from './dialogue.js';
+import { SHUT, SHUT_TWO, NAMES, CALL, BOARD, SMALL, LATE, NEAR, AGAIN, BALK, AFTER, SIGNAL, OUT, HOLD, MISSED, about, FRIEND } from './dialogue.js';
 import { SWAP, TOLD_BY, FOUND, LAST, afterCopy } from './story.js';
 import { person, castFor, rulesFor, SEATS } from './cast.js';
 import { HOMECOMING as HOME2, ONE_MISSING as MISSING2, ONE_HOME as HOME1, CALLED, SHE, missedLine } from './dialogue-living.js';
@@ -25,7 +25,7 @@ export function lineFor(e, memory = {}) {
     case 'balk': text = nth(BALK[w], r); break;
     case 'call.return': text = nth(CALL[w].back, r); break;
     case 'call.return2': text = nth(CALL[w].back2, r); break;
-    case 'shut': text = nth(SHUT[w], r + e.stop); break;
+    case 'shut': text = nth((e.aboard || []).includes(e.who) && !e.as ? [...SHUT[w], ...(SHUT_TWO[w] || [])] : SHUT[w], r + e.stop); break;      // it only talks about "that one inside" when there is one
     case 'board.first': text = ride > 4 && (r + e.stop) % 2 ? null : nth(BOARD[w].first, r); break;
     case 'board.return': text = nth(BOARD[w].back, r); break;
     case 'inside.small':
@@ -48,7 +48,7 @@ export function lineFor(e, memory = {}) {
 }
 
 // ---- the title and the three things the game ever tells you ----------------------------------------------------------------
-const TAG = ['If you leave someone behind, they can take the stairs.', 'If you let them in, why are they waiting downstairs?'];
+const TAG = ['If you leave someone behind, they can take the stairs.', 'If they are already inside, who is that outside?'];
 export const titleCopy = { title: 'Hold the Lift', tag: TAG, tagline: TAG, start: 'Hold to begin', hint: 'Headphones help. Some scares are sudden.', headphones: 'Headphones help. Some scares are sudden.' };
 export const wornCopy = (e = {}) => (e.yes ? 'You lied. One of the lights goes out, and stays out.' : 'Hands off means no. One of the lights goes out, and stays out.');
 export const teachCopy = { goal: 'Get at least three neighbours home. All four, if you can.', hold: 'Hold to keep the doors open. Let go to shut them.', rule: 'Nobody gets off before Level 1.', red: 'Red: let go to open, hold to shut.', tall: 'Let go, and it goes back up. It bends only while you hold.', pontianak: 'Shut before she reaches you. Each time the light dips, she is nearer.' };
@@ -87,7 +87,7 @@ const LOSS = {
   between: { line: ['You let the light go out. It was standing right there.', 'It asked you to let go. You did.', 'It only needed four steps.'], evidence: '' },
   under: { line: ['There was a finger on the button already. You held its hand.', 'It wanted you to hold. You did.', 'It said quick. You were quick.'], evidence: '' },
   list: { line: ['That one was not on the list.', 'You knew the face. The list did not.'], evidence: 'Four names tonight. Not this one.' },
-  thirteen: { line: ['You opened up at the 13th storey.', 'That is where Lift B stopped. Nobody lives there.'], evidence: 'Look at the number above the door.' },
+  thirteen: { line: ['You opened up at the 13th storey.', 'That is where Lift B fell from. Nobody lives there now.'], evidence: 'Look at the number above the door.' },
   unit: { line: ['It knew your unit number. You never told anybody.', 'Now it knows the way to your door.'], evidence: 'It called you by your unit number.' },
   alone: { line: ['You left everybody. She does not mind.', 'Nobody was with you. Somebody is now.', 'She only takes people who ride alone.'], evidence: 'Hair, hanging from the light. You were riding alone.' },
 };
@@ -103,13 +103,13 @@ export function lossCopy(loss) {
 
 // ---- who came home ------------------------------------------------------------------------------------------------------------------
 const HOMECOMING = {
-  goh: { home: ['Her daughter finishes at one. The porridge is still hot.', 'She counted everybody twice before she sat down.', 'She left the red wheel turned to the wall.', 'She is keeping one bowl for you.'],
+  goh: { home: ['She sits down beside her daughter, who does not look up.', 'She counted everybody twice before she sat down.', 'She put out four bowls. Then one more.', 'She is keeping one bowl for you.'],
     missed: ['She asked you to wait. She is on the stairs.', 'Her gate is open. The light is on.', 'You can hear one wheel, very far up.'] },
-  rajan: { home: ['Block 46 is the next one. He will find it.', 'The name on the box is his. He has just seen it.', 'He says the box is empty. He is still carrying it.', 'He is standing outside 46. Every window is dark.'],
-    missed: ['Still carrying the box. Still the wrong block.', 'His van is still here, with the door open.', 'The box is on the landing. Nobody is holding it.'] },
+  rajan: { home: ['Somebody has signed for the box. It is your handwriting.', 'The label says “Lift B”. He is standing in front of it.', 'He says the box is empty. He is still carrying it.', 'He is still looking for somebody to sign.'],
+    missed: ['Still carrying the box. Still nobody to sign.', 'His van is still here, with the door open.', 'The box is on the landing. Nobody is holding it.'] },
   sim: { home: ['By eight the plants will have sun.', 'He turned the pot, so that it faces the light.', 'He took off his cap. You see how tired he is.', 'He asked you which day it is.'],
     missed: ['The painters come at eight. The plants are still upstairs.', 'One wet sandal, by the stairs.', 'Somebody has painted over his door already.'] },
-  nurul: { home: ['The ice did not melt.', 'Her friend is not at the table. The books are.', 'She has not let go of the bag.', 'She called home. Somebody with her voice picked up.'],
+  nurul: { home: ['She puts the drink down beside the books.', 'Her friend is not at the table. The books are.', 'She has not let go of the bag.', 'She called home. Somebody with her voice picked up.'],
     missed: ['The ice has melted. She is still walking.', 'Her phone is ringing in the stairwell.', 'The bag is on the steps. Both drinks are gone.'] },
 };
 const ONE_MISSING = {
@@ -145,10 +145,10 @@ export function oddCopy(end, plays = 1) {
 }
 export function endingCopy(end, memory = {}) {
   const saved = (end && end.saved) || [], missed = SEATS.filter((w) => !saved.includes(w)), all = { ...ONE_MISSING, ...MISSING2 }, one = { ...ONE_HOME, ...HOME1 }, lives = { ...HOMECOMING, ...HOME2 }, known = missed.every((w) => person(w) === w), n = saved.length, stuck = memory.stuck && n < 3, r = Math.max(0, (memory.ride || 1) - 1), last = n && r === 4 ? LAST[end.told ? (n === 4 ? 'told' : 'some') : 'hid'] : null, next = last ? last.next : !n ? nth(NEXT.none, r) : stuck ? 'The lift will not let you off. It wants three home.' : FOUND[r] || afterCopy(r + 1);
-  const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'She said wait. You waited. Now it is her turn.'], r)
+  const line = n === 4 ? nth([`${NAMES[person('goh')]} is holding the door. This time she is waiting for you.`, 'They could have gone home. They are all waiting for you.', 'They asked you to wait. This time, you did.'], r)
     : n === 0 ? 'The doors open. The void deck is swept and empty.' : missed.length === 1 ? all[person(missed[0])] : n === 1 ? one[person(saved[0])] : known ? PAIR[missed.slice().sort().join(' ')] : 'Four stools at the stone table. Two people sit down, and then look at the other two.';
   const people = Object.fromEntries(SEATS.map((w) => [w, { name: NAMES[person(w)], home: saved.includes(w), line: r === 0 && saved.includes(w) ? '' : nth(lives[person(w)][saved.includes(w) ? 'home' : 'missed'], r) }]));
-  const count = n && r % 2 === 1 && r < 4 ? ` ${['', 'One neighbour', 'Two neighbours', 'Three neighbours', 'Four neighbours'][n]} and you. The camera counted ${['', 'three', 'four', 'five', 'six'][n]}.` : '';      // somebody else was in there
+  const count = n && r % 2 === 1 && r < 4 ? ` ${['', 'One neighbour', 'Two neighbours', 'Three neighbours', 'Four neighbours'][n]} plus you makes ${['', 'two', 'three', 'four', 'five'][n]}. The camera counted ${['', 'three', 'four', 'five', 'six'][n]}.` : '';      // somebody else was in there
   return { title: last ? last.title : TITLE[n], line: last ? last.line : (r < 4 && n && !stuck ? next : line) + count, people, odd: oddCopy(end, memory.plays), next: r === 0 && n === 4 ? '' : r < 4 && n && !stuck ? line : last && stuck ? 'It wants three home.' : next, again: 'Go back up' };
 }
 

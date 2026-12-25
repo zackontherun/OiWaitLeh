@@ -11,40 +11,40 @@ export const SHE = { goh: 1, nurul: 1, devi: 1, yati: 1 };
 add(CALL, {
   devi: { first: ['One minute! Hold it.', 'Wait, wait. I’m here.', 'Hold the door, please.', 'Don’t shut it on me.', 'Excuse me! Lift!', 'I am coming. Hold it there.'], back: ['You could have waited.'], back2: ['I am not walking again.'] },
   jun: { first: ['Bro, hold the lift!', 'Wait, wait, wait.', 'Eh eh eh, hold!', 'Hold for me, bro.', 'One sec, one sec!', 'Don’t close, bro!'], back: ['Bro. Seriously?'], back2: ['Okay, now it’s not funny.'] },
-  tan: { first: ['Eh, boss! One more!', 'Hold ah, boss.', 'Boss, wait for one old driver.', 'Eh, still got space?', 'Going down? Wait, wait.', 'Same way, boss! Hold.'], back: ['Boss, you drive off so fast.'], back2: ['Okay. I deserve that.'] },
+  tan: { first: ['Eh, boss! One more!', 'Hold ah, boss.', 'Boss, wait for one old driver.', 'Eh, still got space?', 'Going down? Wait, wait.', 'Same way, boss! Hold.'], back: ['Boss, you never wait for me.'], back2: ['Okay. I deserve that.'] },
   yati: { first: ['Dik! Tunggu! Wait!', 'Please, wait for me!', 'Dik, hold the door!', 'Kejap! One minute!', 'Don’t close, don’t close!', 'I’m running, wait!'], back: ['I can still run, you know.'], back2: ['I will not stop running.'] },
 });
 add(BOARD, {
   devi: { first: ['Thank you. This wheel is terrible.', 'Very kind of you.'], back: ['Five storeys. In the dark.'] },
   jun: { first: ['Thanks ah. This thing damn heavy.', 'Nice one, thanks.'], back: ['Stairs smell weird, bro.'] },
   tan: { first: ['Thank you, boss. My cab is downstairs.', 'Okay, okay. Can go.'], back: ['Meter still running, you know.'] },
-  yati: { first: ['Terima kasih, dik.', 'Thank you. She doesn’t like it melted.'], back: ['Somebody was running beside me.'] },
+  yati: { first: ['Terima kasih, dik.', 'Thank you. My daughter doesn’t like it melted.'], back: ['Somebody was running beside me on the stairs.'] },
 });
 add(SMALL, {
   devi: ['This trolley is not mine. They told me to keep it.', 'I am a light sleeper.', 'Do you ever hear shouting here?', 'My unit faces the lift. Unfortunately.'],
-  jun: ['Found this box in the lift. Nobody claimed it.', 'It’s addressed to somebody dead, bro.', 'I used to play in this lift last time.', 'Does this door always close so slow?'],
-  tan: ['Night shift. Nobody books from this block now.', 'The uncle left this plant in my cab. I think.', 'I never wait more than four minutes.', 'You going airport?'],
-  yati: ['I’m bringing this down to my daughter.', 'I called her eleven times that night.', 'The ice, one year already. Look.', 'She is always running, that girl.'],
+  jun: ['I found this box in Lift B. Nobody claimed it.', 'The delivery man for this box is dead, bro.', 'I used to play in this lift last time.', 'Does this door always close so slow?'],
+  tan: ['Night shift. Nobody books from this block now.', 'They wanted to throw this plant away. I took it.', 'I never wait more than four minutes.', 'You going airport?'],
+  yati: ['I’m bringing this down to my daughter.', 'I called my daughter eleven times that night.', 'One year already. The ice never melt. Look.', 'My daughter is always running.'],
 });
 add(LATE, {
   devi: ['The trolley moved by itself just now.', 'I have started sleeping with the light on.', 'Somebody is standing in your corner. Never mind.'],
   jun: ['The box knocked. From inside.', 'I didn’t press anything, I swear.', 'Bro, who’s that behind you?'],
-  tan: ['Got a passenger in my back seat. Never pay, never go.', 'The plant grows toward the lift. Not the window.', 'He still books my cab. 12.43.'],
-  yati: ['She called me just now. From this lift.', 'You have the same shoes as somebody.', 'I can hear her drinking it.'],
+  tan: ['Got a passenger in my back seat. Never pay, never go.', 'The plant grows toward the lift. Not the window.', 'Uncle Sim still books my cab. Every night, 12.43.'],
+  yati: ['My daughter called me just now. From this lift.', 'I saw that yellow raincoat before. Where, ah?', 'I can hear somebody drinking this.'],
 });
 add(TOLD_BY, {
-  devi: [[], ['I heard people shouting “wait” that night.', 'I switched off my light. I thought, not my business.'], [], ['They shouted for eleven seconds. I counted. I was awake.', 'This is her trolley. I washed it. It is still wet.'], []],
-  jun: [[], [], ['I stuck an ice-cream stick in Lift B’s door. For fun.', 'It opened and closed the whole afternoon. We were laughing.'], ['They said it was the brake. Maybe it was the brake.', 'The box is getting heavier, bro. You hold for a while.'], []],
-  tan: [[], ['The uncle booked my cab. 12.45. Never came down.', 'I waited four minutes. Then I drove off.'], [], ['I heard the bang. I thought it was fireworks.', 'If I press horn one time, maybe he takes the stairs.'], []],
-  yati: [[], [], ['I’m Nurul’s mother. You’ve seen her?', 'I told her, faster. I said, run.'], ['She said “Mak, somebody will hold the lift.”', 'I only want to know who was inside.'], []],
+  devi: [[], ['I heard people shouting “wait” that night.', 'I switched off my light. I thought, not my business.'], [], ['They shouted for eleven seconds. I counted. I was awake.', 'This is Mdm Goh’s trolley. Nobody came to take it.'], []],
+  jun: [[], [], ['I stuck an ice-cream stick in Lift B’s door. For fun.', 'It opened and closed the whole afternoon. We were laughing.'], ['They said the brake failed. Not the door. Right?', 'It’s the parcel man’s box. Got a brake inside.'], []],
+  tan: [[], ['Uncle Sim booked my cab that night. He never came down.', 'I waited four minutes for him. Then I drove off.'], [], ['I heard the bang. I thought it was fireworks.', 'Next morning I read the newspaper. Then I knew.'], []],
+  yati: [[], [], ['I’m Nurul’s mother. You’ve seen her?', 'That night I called her. I said faster, run.'], ['Nurul told me, “Mak, somebody will hold the lift.”', 'Somebody was in Lift A that night. I want to know who.'], []],
 });
 add(SWAP, {
-  devi: ['The one outside switched her light on. I never did.', 'You kept the wrong one, dear.'], jun: ['Bro. The other one was me.', 'He’s gonna be so angry.'],
-  tan: ['Boss, that one was the driver.', 'He waited. I never wait.'], yati: ['That one outside is still crying. I stopped long ago.', 'She was the one still crying.'],
+  devi: ['She sounded just like me. You are sure?', 'I did not know I look so tired.'], jun: ['Bro, that guy had my voice.', 'Bro. What if I’m the fake one?'],
+  tan: ['Boss, you never check my face also.', 'He talks like me. Even my wife cannot tell.'], yati: ['She was calling with my voice.', 'That voice. Even my daughter would open for her.'],
 });
 add(NEAR.pontianak, { devi: ['I am switching off the light.', 'Do not answer her.'], jun: ['Bro. Bro. She got no feet.', 'I’m not filming that.'], tan: ['That one, I drove her once. Back seat, empty.', 'Never stop for that one.'], yati: ['Don’t say its name.', 'Look down, dik.'] });
 add(NEAR.tall, { devi: ['It bends down to look into my window also.', 'Curtains closed. Always.'], jun: ['That’s not a pillar, right?', 'It went past the ceiling, bro.'], tan: ['I see that one at the junction. Three am.', 'Don’t look up.'], yati: ['Let go when it bends. Let go.', 'It only wants to see you.'] });
-add(AGAIN, { devi: ['You shut it on me last night.'], jun: ['Bro, yesterday also you.'], tan: ['Last night you never wait, boss.'], yati: ['You left me also. Like her.'] });
+add(AGAIN, { devi: ['You shut it on me last night.'], jun: ['Bro, yesterday also you.'], tan: ['Last night you never wait, boss.'], yati: ['Last night you left me also.'] });
 add(BALK, { devi: ['That is me. In there.'], jun: ['Bro, that’s my face.'], tan: ['Never mind. I drive down.'], yati: ['No. That one is not her mother.'] });
 add(SHUT, {
   devi: ['I will switch off the light. Then you’ll see.', 'I can hear you breathing in there.'], jun: ['Bro. Open. Open. Open.', 'I left something in the door.'],
@@ -58,10 +58,10 @@ add(SIGNAL, {
   devi: [(x) => `Wait. ${x[0].toUpperCase()}${x.slice(1)} is coming.`, () => 'Somebody is calling. This time we wait.'], jun: [(x) => `Bro, wait for ${x}.`, () => 'Hold, hold. Got people.'],
   tan: [(x) => `Boss, one more. ${x[0].toUpperCase()}${x.slice(1)}.`, () => 'Wait a while, boss.'], yati: [(x) => `Tunggu. ${x[0].toUpperCase()}${x.slice(1)} is running.`, () => 'Please. Always wait.'],
 });
-add(OUT, { devi: ['My light is off. I left it on.', 'Good night. Lock your gate.'], jun: ['Okay. Later, bro.', 'Hey. The box is gone.'], tan: ['My cab is still there. Engine still warm.', 'Okay, boss. Take care.'], yati: ['She’s not here yet. I’ll wait.', 'Good night, dik. Call your mother.'] });
+add(OUT, { devi: ['My light is off. I left it on.', 'Good night. Lock your gate.'], jun: ['Okay. Later, bro.', 'Bro. The box got lighter.'], tan: ['My cab is still there. Engine still warm.', 'Okay, boss. Take care.'], yati: ['Nurul’s not here yet. I’ll wait.', 'Good night, dik. Call your mother.'] });
 export const HOMECOMING = {
   devi: { home: ['She went to sit under the brightest light.', 'She is telling somebody what she heard. At last.'], missed: ['Her light is off. She is standing behind the door.', 'Eleven seconds of shouting, then nothing.'] },
-  jun: { home: ['He put the box down. It took him three tries.', 'He is reading the name on the box out loud.'], missed: ['Something is stuck in the door upstairs.', 'He stopped laughing at the eleventh floor.'] },
+  jun: { home: ['He put the box down. It took him three tries.', 'He is reading the label on the box out loud. “Lift B, brake.”'], missed: ['Something is stuck in the door upstairs.', 'Somebody is laughing on the eleventh floor. It is not him.'] },
   tan: { home: ['His cab light is on. Somebody is in the back seat.', 'This time he switched off the engine and waited.'], missed: ['His meter is still running. It says one year.', 'A horn, downstairs. One time.'] },
   yati: { home: ['She has two straws. She is keeping one.', 'Somebody has already drunk half. She is smiling.'], missed: ['She is running. She has not reached a floor yet.', 'Her phone rings on the stairs. The screen says Nurul.'] },
 };

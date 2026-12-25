@@ -2,7 +2,7 @@
 //
 //   31 December last year, 12.43 am. You were tired. Four neighbours called "Wait ah". You saw them, and you pressed the close button.
 //   So they took the other lift. Lift B fell from the 13th storey. You heard it go past.
-//   Mdm Goh was bringing porridge to a daughter who still waits up. Mr Rajan was carrying the part that Lift B needed, one hour late.
+//   Mdm Goh was bringing porridge to a daughter who still waits up. Mr Rajan was carrying the brake that Lift B needed. He had gone to Block 46 first, and was one hour late.
 //   Uncle Sim had signed the paper that said Lift B was safe. Nurul held its door open for the other three.
 //   Every night at 12.43 you ride down again. What gets in with you is what is left of them. What stands outside is what fell. Only one of each can go home.
 //   On the 31st the block is emptied, and there will be nobody left who remembers that they asked.
@@ -67,42 +67,35 @@ export const LAST = {
 const AFTER = ['The block is empty now. Somebody still presses the button on the 19th floor.', 'There is a fifth photograph on the board. The glass is too dirty to see who.', 'Lift B is working again. Nobody repaired it.', 'Mr Rajan gave you two dollars for your trouble. In the light, it is the paper kind that people burn.', 'Upstairs somebody is rolling marbles. You live on the top floor.', 'You hear “Wait ah” from the fourth storey. Nobody lives there now.'];
 export const afterCopy = (night) => AFTER[(night - 6 + AFTER.length * 9) % AFTER.length];
 
-// What each of them lets slip, night by night. Two lines a night; nobody says the whole thing.
+// What each of them lets slip, night by night. A player hears one or two of these a ride, so every line has to make sense by itself.
+// The empty nights are the ones when somebody else has that place in the lift.
 export const TOLD_BY = {
   goh: [
-    ['I cooked porridge. My daughter finishes at one.', 'Your yellow raincoat still wet. Outside got rain, meh?'],
-    ['My daughter never pick up my calls. One year already.', 'She still leaves the light on for me. Why, ah?'],
-    ['The porridge never gets cold. You notice or not?', 'I called you that night. You looked at me.'],
-    ['My daughter put my photo beside the oranges.', 'I was not angry. I was only late.'],
-    ['If you say sorry, say it loud. My ears full of water.', 'She is downstairs. She cannot see me. You tell her.'],
+    ['I cooked porridge. My daughter finishes work at one.', 'Your yellow raincoat still wet. Outside got rain, meh?'], [],
+    ['My daughter never pick up my calls. One year already.', 'That night I called you to wait. You looked at me.'], [],
+    ['I was not angry with you. I was only late.', 'My daughter cannot see me. You tell her I’m here.'],
   ],
   rajan: [
-    ['I need Block 46. This is 44.', 'I must deliver before one. Very urgent, they said.'],
-    ['You know what is in the box? Lift parts.', 'There is no Block 46. They pulled it down.'],
-    ['It says “Lift B, brake”. I was one hour late.', 'If I came earlier, the lift was fixed. If you waited, also.'],
-    ['I still have to deliver. Nobody will sign.', 'My wife got the box back. It was not even bent.'],
-    ['Tonight you sign for it. Please.', 'It is very light now. I think it was me inside.'],
+    ['I went to Block 46 first. Wrong block. So late now.', 'Upstairs nobody wants to sign for this.'],
+    ['You know what is in the box? A brake. For Lift B.', 'That night I was one hour late with this.'], [], [],
+    ['If I came earlier, they could fix Lift B.', 'Tonight you sign for it. Please.'],
   ],
   sim: [
-    ['Painters coming at eight. I bring my plants down.', 'I used to repair these lifts, you know.'],
-    ['Lift B, I checked it myself. I signed the paper.', 'I heard the rope. I thought, tomorrow then I tell them.'],
-    ['Thirteenth floor. I counted, all the way down.', 'I told them, take this one, it is safe.'],
-    ['This plant was on my grave. I took it back.', 'You pressed close. I signed the paper. Same finger.'],
-    ['Nobody asked me either. I also never say.', 'You say it first. Then I say mine.'],
+    ['Painters coming at eight. I bring my plants down.', 'I used to repair these lifts, you know.'], [],
+    ['Lift B, I checked it myself. I signed the paper.', 'I told them Lift B is safe. Then I also went in.'], [],
+    ['I knew the brake was bad. I never tell anybody.', 'You say yours first. Then I say mine.'],
   ],
   nurul: [
-    ['My friend is studying downstairs. Exam tomorrow.', 'I held the lift for three people today. Nobody ever says thanks.'],
-    ['She waited until morning. Then the police came.', 'I held the door for them. The other lift, I mean.'],
-    ['I said, never mind, we take the other one.', 'I was the one who said it. Not you. Me.'],
-    ['When it fell, everybody held hands. Even Uncle.', 'The ice was still in the cup. They showed my mother.'],
+    ['My friend is studying downstairs. I bring her supper.', 'I held the lift for three people today. Nobody says thanks.'],
+    ['That night I held Lift B’s door for the other three.', 'My friend waited until morning. Then the police came.'], [], [],
     ['I saw your face when the doors shut. You were just tired.', 'I would have waited for you, you know.'],
   ],
 };
 
-// Said once, by the one who is safely inside, about the one you have just shut out.
+// Said once, by the one who is safely inside, about the one you have just shut out. They never say you chose wrong, because you did not. They only ask.
 export const SWAP = {
-  goh: ['That one outside. That one was me.', 'Why you left me upstairs?'],
-  rajan: ['You left the right one upstairs. Never mind.', 'He was carrying the real box.'],
-  sim: ['He was the real one. I thought you knew.', 'Correct. Leave him there. I like it here.'],
-  nurul: ['Aiyo. You kept the wrong one.', 'She still remembers her birthday. I don’t.'],
+  goh: ['She has my face. Then who am I?', 'She knows my name also. How?'],
+  rajan: ['He had the same box. Same tape.', 'Sir, you are sure I am the right one?'],
+  sim: ['He looks more like me than me.', 'You are sure you kept the right one?'],
+  nurul: ['That was my voice.', 'She looked at me like I took her place.'],
 };

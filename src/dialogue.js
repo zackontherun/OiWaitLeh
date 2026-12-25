@@ -1,5 +1,5 @@
 // What four neighbours say at a quarter to one in the morning. Nobody here knows they are in a horror story.
-// Mdm Goh is bringing porridge down for her daughter. Mr Rajan has the wrong block. Uncle Sim is moving plants before the painters come.
+// Mdm Goh is bringing porridge down for her daughter. Mr Rajan went to the wrong block first, and now nobody will sign. Uncle Sim is moving plants before the painters come.
 // Nurul is taking supper to a friend who is studying at the void deck.
 export const NAMES = { goh: 'Mdm Goh', rajan: 'Mr Rajan', sim: 'Uncle Sim', nurul: 'Nurul' };
 
@@ -14,24 +14,24 @@ export const CALL = {
 // ---- stepping in ----
 export const BOARD = {
   goh: { first: ['Thank you ah.', 'Thank you. My knee, you know.', 'Late already, ah.', 'Thank you, thank you.'], back: ['Never mind. Exercise.', 'Next time wait a bit, ah.', 'Down is still okay.'] },
-  rajan: { first: ['This is Block 46, right?', 'Thanks. This box is all corners.', 'Which block is this, ah?', 'Thank you. Almost.'], back: ['It’s okay. Wrong floor anyway.', 'No signal on the stairs.', 'It’s okay, it’s okay.'] },
-  sim: { first: ['Careful, the leaves.', 'This one only. The rest tomorrow.', 'Thank you ah, young one.', 'Mind the pot.'], back: ['You didn’t see me. Never mind.', 'I rest at every floor.', 'Never mind. Slowly also can.'] },
-  nurul: { first: ['Thank you, thank you.', 'Thanks. It’s still cold.', 'Phew. Okay.', 'Sorry. Thank you.'], back: ['It’s fine. Still cold.', 'Nobody else on the stairs.', 'It’s okay. I needed the steps.'] },
+  rajan: { first: ['This is Block 44, right?', 'Thanks. This box is so heavy.', 'Which block is this, ah?', 'Thank you. Almost.'], back: ['It’s okay. Wrong floor anyway.', 'No signal on the stairs.', 'It’s okay, it’s okay.'] },
+  sim: { first: ['Careful, the leaves.', 'One plant only. The rest tomorrow.', 'Thank you ah, young one.', 'Mind the pot.'], back: ['You didn’t see me. Never mind.', 'I rest at every floor.', 'Never mind. Slowly also can.'] },
+  nurul: { first: ['Thank you, thank you.', 'Thanks. The drink’s still cold.', 'Phew. Okay.', 'Sorry. Thank you.'], back: ['It’s fine. The ice never melt.', 'Nobody else on the stairs.', 'It’s okay. I needed the steps.'] },
 };
 
 // ---- small talk while the lift goes down. Each line is said once in a sitting; after that, quiet. ----
 export const SMALL = {
-  goh: ['I cooked porridge. My daughter finishes at one.', 'This wheel, I changed it myself.', 'The other lift, still not repaired?', 'She says don’t wait up. I wait.', 'After rain, always so quiet.'],
-  rajan: ['I need 46. This is 44.', 'He said deliver any time before one.', 'I think it’s a shelf.', 'All the blocks look the same at night.'],
-  sim: ['Painters coming at eight.', 'This plant older than the lift.', 'Downstairs got morning sun.', 'My wife chose this one.'],
-  nurul: ['My friend’s studying downstairs. Exam tomorrow.', 'If the ice melts, she’ll know.', 'Is it always this slow?', 'She said she’s the only one down there.'],
+  goh: ['My daughter always forgets to eat.', 'This wheel, I changed it myself.', 'The other lift, still not repaired?', 'My daughter says don’t wait up. I still wait.', 'After rain, always so quiet.'],
+  rajan: ['Upstairs nobody wants to sign.', 'They said deliver before one.', 'So heavy. I think it’s metal.', 'All the blocks look the same at night.'],
+  sim: ['The whole corridor must be cleared, they said.', 'This plant is older than the lift.', 'Downstairs got morning sun.', 'My wife chose this one.'],
+  nurul: ['My friend likes less sugar. I always forget.', 'Must reach her before the ice melts.', 'Is it always this slow?', 'My friend says nobody else is down there.'],
 };
 // From the second night on. They are only tired. Probably.
 export const LATE = {
-  goh: ['My legs so tired today. Don’t know why.', 'I locked the gate, right?', 'My daughter says I called just now. I never.', 'They gave me a number. I told them I got a name.'],
+  goh: ['My legs so tired today. Don’t know why.', 'I locked the gate, right?', 'My daughter says I called just now. I never.', 'My photo is in the newspaper. Why, ah?'],
   rajan: ['This box was lighter just now.', 'I think I came here before.', 'Somebody already signed for this.', 'This block is not in my app any more.'],
-  sim: ['My sandals wet. I never go out.', 'I thought I brought this down already.', 'The pot is warm. Funny.', 'My corridor left me only.'],
-  nurul: ['I thought I drank some of this.', 'She says I’m already there.', 'My phone says seven floors walked.', 'All the doors got stickers now.'],
+  sim: ['My sandals wet. I never go out.', 'I thought I brought this down already.', 'The pot is warm. Funny.', 'Everybody on my floor moved out already.'],
+  nurul: ['I keep drinking this. It’s still full.', 'My friend texted. She says I’m already downstairs.', 'My phone says 12.43. Just now also 12.43.', 'Why do all the doors have stickers?'],
 };
 
 // ---- after a landing where somebody else was standing. Nobody here will say what it was. You are not supposed to. ----
@@ -45,7 +45,7 @@ export const NEAR = {
   tall: {
     goh: ['Don’t look up. Just don’t.', 'At night you don’t look up.', 'It heard the button.'],
     rajan: ['That was not a pillar.', 'How high is the ceiling here?', 'It was looking for the light.'],
-    sim: ['Eyes down. Always eyes down.', 'Last time only at the big trees.', 'Quick quick is better.'],
+    sim: ['Eyes down. Always eyes down.', 'Last time, this kind only stay in big trees.', 'Quick quick is better.'],
     nurul: ['Those were legs, right?', 'Can we not stop there again?', 'It only moved when you pressed.'],
   },
 };
@@ -59,8 +59,12 @@ export const BALK = { goh: ['Eh. That one is me.'], rajan: ['Who is that, inside
 
 // ---- what it says through the doors when you have shut them in its face ----
 export const SHUT = {
-  goh: ['You did it again.', 'Same as last time, ah.', 'That one inside is not breathing. You check.'], rajan: ['Sir. That one is not me.', 'I was here first.', 'You always press so fast.'],
-  sim: ['Ask him which floor he stays.', 'I can hear you inside.', 'Never mind. I know the way down.'], nurul: ['I said wait. I said it very loud.', 'Look at her feet.', 'You saw me. I know you saw me.'],
+  goh: ['You did it again.', 'Same as last time, ah.'], rajan: ['You always press so fast.', 'Sir, I know you can see me.'],
+  sim: ['I can hear you inside.', 'Never mind. I know the way down.'], nurul: ['I said wait. I said it very loud.', 'You saw me. I know you saw me.'],
+};
+// ... and only when the one it looks like really is standing in there with you
+export const SHUT_TWO = {
+  goh: ['That one inside is not breathing. You check.'], rajan: ['Sir. That one inside is not me.', 'I was here first.'], sim: ['Ask him which floor he stays.'], nurul: ['Look at her feet.'],
 };
 
 // ---- just after the doors have closed on somebody with their own face. null is an answer too. ----
@@ -84,10 +88,10 @@ export const about = (speaker, who) => ABOUT[speaker][who];
 
 // ---- Level 1 ----
 export const OUT = {
-  goh: ['One o’clock. Just nice.'],
-  rajan: ['46 is the next one, right?', 'Okay. This time the correct block.', 'If it’s the wrong shelf, not my problem.'],
-  sim: ['Here got sun in the morning.', 'One down. Eleven more.', 'Eh, very cool down here.'],
-  nurul: ['Still cold. Good night, ah.', 'She fell asleep on her books.', 'Good night, everybody.'],
+  goh: ['Just nice. My daughter finishes soon.', 'Aiyo, reached already.', 'Mind the gap, ah. Slowly.'],
+  rajan: ['Somebody down here must sign for this.', 'Thanks for waiting, ah.', 'Okay. Not so late today.'],
+  sim: ['Here got sun in the morning.', 'Last plant already.', 'Eh, very cool down here.'],
+  nurul: ['The drink’s still cold. Good night, ah.', 'Good night, everybody.', 'My friend fell asleep on her books.'],
 };
 export const HOLD = ['Come. I hold for you.', 'You also. Come.', 'Come, eat. Got extra.'];
 export const MISSED = {                                         // the last one out, about somebody who is not there
