@@ -18,7 +18,7 @@
 No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere after loading, except when somebody chooses to play on a TV: then the two devices find each other through PeerJS and talk directly.
 
 ## Voices and true faces (2.0.0)
-- The intercom and the whispers were made with espeak-ng (GPL-3.0 tool, a synthesiser; no recorded or cloned voice) and processed by `tools-audio/voices.py`. The tool itself is not shipped.
+- All the voices (the eight neighbours, the intercom, the whispers and the last shout) are AI performances made with OpenAI Sound for this project and supplied by its owner (`tools-audio/generated/voices/`), then levelled and treated by `tools-audio/voices.py`. No person was recorded. OpenAI requires players to be told: Settings says so, under Sound.
 - The four true faces were repainted by `tools-faces/faces.py` from this project's own renders.
 
 ## New in 3.0.0
@@ -35,4 +35,4 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 - The CCTV screen and the raincoat: drawn in code, ours.
 
 ## New in 3.10.0
-- Six machine-generated sounds (OpenAI Sound), in `tools-audio/generated/`. See the table.
+- Six machine-generated sounds and 322 machine-generated lines of speech (OpenAI Sound), in `tools-audio/generated/`. See the table.
