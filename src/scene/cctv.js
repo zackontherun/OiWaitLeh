@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { makeYou, makePale } from '../characters/you.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-export const SCREEN = { x: -.640, y: 2.300, z: .16, w: .60, h: .45 };
+export const SCREEN = { x: -.652, y: 2.303, z: .16, w: .67, h: .50 };
 const FRAG = /* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform float uTime, uSnow, uOn; float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){ vec2 q = vUv - .5; vec2 uv = .5 + q * (1. + .16 * dot(q, q)); float row = floor(uv.y * 96.), n = floor(uTime * 12.); uv.x += (h(vec2(row, n)) - .5) * (.004 + .16 * uSnow * step(.7, h(vec2(floor(row / 7.), n + 3.)))); vec3 c = texture2D(t, uv).rgb; c = pow(max(c, 0.), vec3(.56)); float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, .80) * vec3(.92, 1.04, .96) * 1.02 + vec3(.012, .020, .017);
 float s = h(vec2(floor(uv.x * 128.), row) + n); c = mix(c, vec3(s * .55), clamp(uSnow, 0., 1.)) + (s - .5) * .045; c *= .86 + .14 * step(.5, fract(uv.y * 48.)); c *= 1. - 1.5 * dot(q, q); gl_FragColor = vec4(c * uOn, 1.); }`;
 export function createCctv(R, setS) {
-  const rt = new THREE.WebGLRenderTarget(224, 168, { samples: 0 }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(64, 4 / 3, .05, 12); cam.position.set(-.80, 2.25, .02); cam.lookAt(.12, 1.10, 1.72);
+  const rt = new THREE.WebGLRenderTarget(256, 192, { samples: 0 }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 4 / 3, .05, 12); cam.position.set(-.42, 2.75, -1.15); cam.lookAt(.02, .92, 1.30);
   const walls = []; const wall = (w, h, c, p, r) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); walls.push([m.material, m.material.color.clone()]); m.position.set(...p); m.rotation.set(...r); S.add(m); return m; };
   wall(2.3, 3.2, 0x39403a, [0, 0, 1.5], [-Math.PI / 2, 0, 0]); wall(2.3, 2.4, 0x68716a, [0, 1.2, 3.0], [0, 0, 0]); wall(3.2, 2.4, 0x5b635d, [1.12, 1.2, 1.5], [0, Math.PI / 2, 0]); wall(3.2, 2.4, 0x5b635d, [-1.12, 1.2, 1.5], [0, Math.PI / 2, 0]); wall(2.1, .05, 0x8d958d, [0, .92, 2.95], [0, 0, 0]);
   const sun = new THREE.DirectionalLight(0xf2f4e4, 2.6); sun.position.set(-.3, 3, .2); const hemi = new THREE.HemisphereLight(0xe8efe4, 0x2c302c, 1.5); S.add(sun, hemi);
@@ -28,7 +28,7 @@ export function createCctv(R, setS) {
       you.group.position.set(.10, 0, 1.95);
       you.group.rotation.y = Math.PI;                               // 'turn': it puts its hand up, and yours is on the button
       { const w = Math.max(wave, turn); you.set({ reach: arm * (1 - w), wave: w, t }); };
-      other.group.visible = kind === 'double'; other.group.position.set(.62, 0, 2.40); other.group.rotation.y = 0; other.set({ t }); pale.group.visible = kind === 'behind'; pale.group.position.set(-.30, 0, 2.30); pale.group.rotation.y = Math.PI;
+      other.group.visible = kind === 'double'; other.group.position.set(-.36, 0, 2.45); other.group.rotation.y = 0; other.set({ t }); pale.group.visible = kind === 'behind'; pale.group.position.set(-.38, 0, 2.40); pale.group.rotation.y = Math.PI;
       const g = people.group, home = g.parent, hid = []; if (kind === 'gone' && feed.who) for (const c of g.children) if (c.name === feed.who && c.visible) { c.visible = false; hid.push(c); }
       swap.length = 0; const inside = vm.phase !== 'level1'; if (inside) { g.traverse((m) => { if (m.isMesh && !Array.isArray(m.material)) { swap.push(m, m.material); if (m.material.visible !== false && (m.material.isMeshStandardMaterial || m.material.map)) m.material = dull(m.material); } }); S.add(g); }
       for (const c of g.children) if (c.visible && c.isGroup && c.getWorldPosition(eye).z < 0 && inside) { c.visible = false; hid.push(c); }
