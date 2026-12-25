@@ -36,3 +36,7 @@ No accounts, no tracking. Progress stays on the phone. Nothing is sent anywhere 
 
 ## New in 3.10.0
 - Six machine-generated sounds and 322 machine-generated lines of speech (OpenAI Sound), in `tools-audio/generated/`. See the table.
+
+## New in 3.12.0
+
+- The 148 additional dialogue clips are synthetic performances made for this game using OpenAI Sound with the original cast references. The clips have been trimmed, filtered and mixed into the eight existing character banks.
